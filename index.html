@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Néonova</title>
-<meta name="claude:search" content="Néonova est un jeu de capture de créatures géolocalisé, avec un mode GPS réel et un mode simulé, dans l'esprit des jeux de chasse géolocalisés. Le joueur pilote un drone dans une ville futuriste aux néons, approche des Nexoïdes et les capture en lançant des capsules au bon moment, puis complète son Codex. Des relais roses donnent des capsules et de l'expérience, des arènes proposent des raids contre des boss, et la carte peut tourner au doigt ou suivre la boussole. En mode GPS, la carte reprend les vraies rues du quartier depuis OpenStreetMap. Le joueur peut prendre sa photo ou un Nexoïde comme avatar sur la carte.">
+<meta name="claude:search" content="Néonova est un jeu de capture de créatures géolocalisé, avec un mode GPS réel et un mode simulé, dans l'esprit des jeux de chasse géolocalisés. Le joueur pilote un drone dans une ville futuriste aux néons, approche des Nexoïdes et les capture en lançant des capsules au bon moment, puis complète son Codex. Des relais roses donnent des capsules et de l'expérience, des arènes proposent des raids contre des boss, et la carte peut tourner au doigt ou suivre la boussole. En mode GPS, la carte reprend les vraies rues du quartier depuis OpenStreetMap. Un inventaire liste chaque Nexoïde capturé avec sa rareté en pourcentage, et les Nexoïdes partent en expédition depuis les relais pour rapporter des objets. Le joueur peut prendre sa photo ou un Nexoïde comme avatar sur la carte.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Exo+2:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -36,10 +36,23 @@ button:focus-visible{outline:2px solid var(--ac);outline-offset:3px}
 #near button{flex:none;display:flex;align-items:center;gap:6px;padding:4px 12px 4px 4px;border-radius:30px;background:var(--panel);border:1px solid var(--line);font-size:14px}
 #near canvas{width:36px;height:36px}
 #near small{color:var(--dim)}
-.dock{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:center;align-items:flex-end;gap:14px;padding:0 14px calc(env(safe-area-inset-bottom) + 14px)}
+.dock button{pointer-events:auto}
+.dock{pointer-events:none;position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:center;align-items:flex-end;gap:14px;padding:0 14px calc(env(safe-area-inset-bottom) + 14px)}
 #codexBtn{width:72px;height:72px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff8ccc,var(--pk) 45%,#7a1550);box-shadow:0 0 0 3px #fff3,0 0 24px #ff4fa399;display:grid;place-content:center;font-family:Orbitron;font-size:12px;line-height:1.2}
 #avaBtn{position:absolute;left:14px;bottom:calc(env(safe-area-inset-bottom) + 14px);width:56px;height:56px;border-radius:50%;background:var(--panel);border:2px solid var(--cy);box-shadow:0 0 14px #36e6ff66;padding:0;overflow:hidden}
 #avaBtn canvas{width:100%;height:100%;display:block}
+#invBtn{position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom) + 14px);width:56px;height:56px;border-radius:50%;background:var(--panel);border:2px solid var(--ac);box-shadow:0 0 14px #c6ff3a55;font-family:Orbitron;font-size:12px;line-height:1.1;display:grid;place-content:center;padding:0}
+#invBtn small{font-family:'Exo 2';font-size:12px;font-weight:700;color:var(--ac)}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:78vh;overflow:auto;background:#160c30;border-top:2px solid var(--pk);border-radius:22px 22px 0 0;padding:18px 16px calc(env(safe-area-inset-bottom) + 16px);box-shadow:0 -10px 40px #0009;z-index:5}
+.sheet h3{font-size:20px;margin:0 0 4px}
+.sheet p{margin:6px 0 10px;color:var(--dim);font-size:14px;line-height:1.4}
+.sheet .big{width:100%;border-radius:14px;background:linear-gradient(90deg,var(--pk),#ff7a5c);font-family:Orbitron;font-size:14px;min-height:50px;margin-bottom:6px}
+.sheet .big:disabled{opacity:.45}
+.sheet .ghost{width:100%;border-radius:14px;background:#ffffff12;font-weight:700;margin-top:10px}
+.hlist{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
+.hlist button{flex:none;width:96px;border-radius:14px;background:#241650;border:1px solid #ffffff1a;padding:4px 4px 8px;font-size:12px;line-height:1.25}
+.hlist canvas,.mcard canvas{width:100%;aspect-ratio:1;display:block}
+.qb{font-weight:800}
 #codexBtn small{font-family:"Exo 2";font-size:13px;font-weight:700}
 .hint{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 150px);margin:0;padding:8px 12px;border-radius:12px;background:var(--panel);text-align:center;color:var(--ink);font-size:13px;color:var(--dim);line-height:1.3;pointer-events:none}
 #toast{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 70px);transform:translate(-50%,-10px);opacity:0;padding:10px 16px;border-radius:12px;background:var(--panel);border:1px solid var(--cy);font-weight:600;font-size:15px;text-align:center;transition:.25s;pointer-events:none;width:max-content;max-width:90vw}
@@ -55,6 +68,7 @@ button:focus-visible{outline:2px solid var(--ac);outline-offset:3px}
 <div id="near" aria-label="Nexoïdes à proximité"></div>
 <p class="hint" id="hint">Touche la carte pour piloter ton drone. Les pylônes roses sont des relais.</p>
 <button id="avaBtn" aria-label="Changer d'avatar"><canvas id="avaMini"></canvas></button>
+<button id="invBtn" aria-label="Inventaire">SAC<small id="invN">0</small></button>
 <nav class="dock"><button id="codexBtn" aria-label="Ouvrir le Codex">CODEX<small id="cnt">0/20</small></button></nav>
 <div id="toast" role="status"></div>
 <div id="gpsChip" hidden>GPS</div>
@@ -77,7 +91,7 @@ button:focus-visible{outline:2px solid var(--ac);outline-offset:3px}
 #rShield{flex:1;border-radius:14px;background:linear-gradient(90deg,#36e6ff,#7d8bff);color:#120a24;font-family:Orbitron;font-size:15px;min-height:54px;box-shadow:0 0 20px #36e6ff66}
 #rMsg{margin:0;padding:10px 16px;background:#0c0619;font-size:15px;line-height:1.4;text-align:center}
 .tag{flex-wrap:wrap;justify-content:center}
-.cc{display:flex;align-items:center;gap:6px;font-weight:700}
+.cc{display:flex;align-items:center;gap:6px;font-weight:700;background:#ffffff12;border-radius:14px;padding:0 10px;font-size:13px;line-height:1.1;text-align:left;max-width:120px}
 </style>
 <section id="cap" class="ov" hidden aria-label="Capture">
   <canvas id="capCv"></canvas>
@@ -86,7 +100,7 @@ button:focus-visible{outline:2px solid var(--ac);outline-offset:3px}
   <div class="cbar">
     <button class="ghost" id="flee">Fuir</button>
     <button id="throw">LANCER</button>
-    <div class="cc"><span class="pill"></span><span id="caps2">0</span></div>
+    <button class="cc" id="capSel" aria-label="Changer de capsule"><span class="pill" id="capPill"></span><span id="caps2">0</span></button>
   </div>
 </section>
 
@@ -95,6 +109,73 @@ button:focus-visible{outline:2px solid var(--ac);outline-offset:3px}
   <div class="ctop"><h2 id="rName">—</h2><div class="tag"><span id="rStars"></span><span id="rPlace"></span></div></div>
   <p id="rMsg"></p>
   <div class="cbar"><button class="ghost" id="rBack">Fuir</button><button id="rGo">COMBATTRE</button><button id="rShield" hidden>BOUCLIER</button></div>
+</section>
+
+<section id="relS" class="sheet" hidden aria-label="Relais">
+  <h3 id="relName">Relais</h3>
+  <p id="relInfo"></p>
+  <button class="big" id="relGet">RÉCUPÉRER DES CAPSULES</button>
+  <p id="relExpTxt"></p>
+  <div class="hlist" id="relMons"></div>
+  <button class="ghost" id="relClose">Fermer</button>
+</section>
+
+<style>
+.tabs{display:flex;gap:8px;padding:0 16px 12px}
+.tabs button{flex:1;border-radius:14px;background:#ffffff10;font-weight:700}
+.tabs button.on{background:var(--ac);color:#120a24}
+#invBody{padding:0 16px calc(env(safe-area-inset-bottom) + 24px);max-width:1000px}
+.sorts{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;align-items:center;color:var(--dim);font-size:13px}
+.sorts button{min-height:36px;padding:0 12px;border-radius:20px;background:#ffffff10;font-size:13px}
+.sorts button.on{background:#ffffff2a;color:var(--ink)}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.mcard{position:relative;border-radius:16px;background:linear-gradient(160deg,#241650,#160c30);border:1px solid #ffffff14;padding:6px 6px 8px;font-size:13px;line-height:1.25;text-align:center}
+.mcard .pc{position:absolute;top:6px;right:8px;font-size:12px;font-weight:800}
+.mcard .st{display:block;font-size:11px;color:var(--pk)}
+.irow{display:flex;align-items:center;gap:12px;padding:10px;border-radius:16px;background:#1d1238;margin-bottom:8px}
+.irow canvas{width:44px;height:44px;flex:none}
+.irow div{flex:1}
+.irow b{display:block}
+.irow small{color:var(--dim);font-size:13px}
+.irow span.n{font-family:Orbitron;font-size:18px}
+.irow button{min-height:40px;padding:0 14px;border-radius:12px;background:var(--pk);font-weight:700}
+.irow button:disabled{opacity:.4}
+.note{color:var(--dim);font-size:14px;margin:0 0 10px}
+</style>
+<section id="inv" class="ov" hidden aria-label="Inventaire" style="overflow:auto">
+  <div class="chead"><h2>Inventaire</h2><button id="closeInv">Fermer</button></div>
+  <div class="tabs"><button id="tMon" class="on">Nexoïdes</button><button id="tIt">Objets</button></div>
+  <div id="invBody"></div>
+</section>
+
+<style>
+#mon .body{padding:0 16px calc(env(safe-area-inset-bottom) + 24px);max-width:620px;margin:0 auto}
+#mCv{display:block;width:100%;height:min(42vh,320px)}
+#mTags{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:14px}
+#mTags span{padding:2px 10px;border-radius:20px;background:#ffffff14;font-size:14px;font-weight:600}
+.qbox{padding:14px;border-radius:18px;background:#1d1238;border:1px solid var(--line);margin-bottom:12px}
+.qhead{display:flex;justify-content:space-between;align-items:baseline}
+.qhead span{color:var(--dim);font-size:14px}
+.qhead b{font-family:Orbitron;font-size:34px}
+.qbox i{display:block;height:12px;border-radius:9px;background:#ffffff14;overflow:hidden;margin:8px 0 6px}
+.qbox em{display:block;height:100%;border-radius:9px}
+.qbox small{font-size:14px;font-weight:700}
+#mInfo{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0 0 12px;font-size:15px}
+#mInfo dt{color:var(--dim)}#mInfo dd{margin:0;font-weight:600}
+#mDesc{color:var(--dim);margin:0 0 14px}
+#mon .row button{min-height:50px}
+#mExp{background:linear-gradient(90deg,var(--cy),var(--ac))!important;color:#120a24}
+</style>
+<section id="mon" class="ov" hidden aria-label="Fiche du Nexoïde" style="overflow:auto">
+  <div class="chead"><h2 id="mName">—</h2><button id="closeMon">Retour</button></div>
+  <div class="body">
+    <canvas id="mCv"></canvas>
+    <div id="mTags"></div>
+    <div class="qbox"><div class="qhead"><span>Rareté de ce Nexoïde</span><b id="mQ">0 %</b></div><i><em id="mQb"></em></i><small id="mQl"></small></div>
+    <dl id="mInfo"></dl>
+    <p id="mDesc"></p>
+    <div class="row"><button id="mExp">ENVOYER EN EXPÉDITION</button><button id="mRel">Relâcher</button></div>
+  </div>
 </section>
 
 <style>
@@ -223,6 +304,9 @@ let S={xp:0,lvl:1,caps:15,caught:{},total:0,x:CELL/2,y:0,rel:{},raid:{}};
 try{const r=JSON.parse(localStorage.getItem('neonova-save')||'null');if(r)S=Object.assign(S,r)}catch(e){}
 function save(){try{const t=Date.now();for(const k in S.rel)if(S.rel[k]<t)delete S.rel[k];localStorage.setItem('neonova-save',JSON.stringify(S))}catch(e){}}
 S.raid=S.raid||{};
+function rollQ(b){const r=()=>Math.round(Math.pow(Math.random(),1.6)*100);let q=r();if(b)q=Math.max(q,r())+10;return Math.min(100,q)}
+S.items=S.items||{};S.exp=S.exp||[];S.uid=S.uid||0;
+if(!S.mons){S.mons=[];for(const k in S.caught)for(let n=0;n<Math.min(S.caught[k],30);n++)S.mons.push({u:++S.uid,sp:+k,q:rollQ(),t:Date.now()})}
 const RG=()=>S.beta?1e9:RANGE;
 const need=l=>300+l*200;
 
@@ -265,8 +349,8 @@ function drawCreature(c,s,x,y,r,t,sil,sc){
 }
 function drawCapsule(c,x,y,r,rot,glow){
  c.save();c.translate(x,y);c.rotate(rot||0);
- c.shadowColor='#ff4fa3';c.shadowBlur=glow||10;
- c.fillStyle='#ff4fa3';c.beginPath();c.arc(0,0,r,Math.PI,0);c.fill();
+ const col=CAPC[capT]||'#ff4fa3';c.shadowColor=col;c.shadowBlur=glow||10;
+ c.fillStyle=col;c.beginPath();c.arc(0,0,r,Math.PI,0);c.fill();
  c.fillStyle='#2a1a50';c.beginPath();c.arc(0,0,r,0,Math.PI);c.fill();c.shadowBlur=0;
  c.fillStyle='#120a24';c.fillRect(-r,-r*.1,r*2,r*.2);
  c.fillStyle='#fff';c.beginPath();c.arc(0,0,r*.32,0,7);c.fill();
@@ -410,6 +494,15 @@ function drawMap(t){
  }
  c.restore();
  for(const r of rels){const [x,y]=SC(r[0],r[1]);drawRel(c,x,y,t+r[3]*.13,(S.rel[r[2]]||0)>tn)}
+ for(const e of S.exp){const m=S.mons.find(m=>m.u===e.u);if(!m)continue;
+  const ep=expPos(e,tn),[x,y]=SC(ep.x,ep.y),[dx,dy]=SC(ep.tx,ep.ty);
+  c.setLineDash([5,7]);c.lineDashOffset=-t*30;c.strokeStyle='rgba(198,255,58,.55)';c.lineWidth=2;c.beginPath();c.moveTo(x,y);c.lineTo(dx,dy);c.stroke();c.setLineDash([]);
+  if(x<-60||x>w+60||y<-60||y>H+60)continue;
+  c.fillStyle='rgba(0,0,0,.45)';c.beginPath();c.ellipse(x,y+16,12,4,0,0,7);c.fill();
+  c.strokeStyle='#c6ff3a';c.lineWidth=3;c.beginPath();c.arc(x,y,19,-Math.PI/2,-Math.PI/2+ep.u*6.283);c.stroke();
+  drawCreature(c,SP[m.sp],x,y-2,12,t*1.6,false);
+  const lab=SP[m.sp].name+' · '+ep.ph;c.font='600 12px "Exo 2",sans-serif';c.textAlign='center';const tw=c.measureText(lab).width+14;
+  c.fillStyle='rgba(18,10,36,.85)';rr(c,x-tw/2,y-44,tw,20,10);c.fill();c.fillStyle='#c6ff3a';c.fillText(lab,x,y-30)}
  ars.map(A=>[SC(A.x,A.y),A]).sort((a,b)=>a[0][1]-b[0][1]).forEach(([p,A])=>drawArena(c,p[0],p[1],t,A));
  if(P.tx!==null){const [x,y]=SC(P.tx,P.ty);c.strokeStyle='#c6ff3a';c.lineWidth=2;c.globalAlpha=.6+.4*Math.sin(t*6);c.beginPath();c.arc(x,y,10,0,7);c.stroke();c.globalAlpha=1}
  drawPlayer(c,t,w/2,H/2);
@@ -424,7 +517,7 @@ function drawMap(t){
 /* ---------- HUD ---------- */
 function hud(){
  $('#lvl').textContent=S.lvl;$('#xpt').textContent=S.xp+' / '+need(S.lvl)+' XP';$('#xpb').style.width=Math.min(100,S.xp/need(S.lvl)*100)+'%';
- $('#caps').textContent=S.caps;$('#caps2').textContent=S.caps;
+ $('#caps').textContent=S.caps;capSelUI();$('#invN').textContent=S.mons.length;
  $('#cnt').textContent=Object.keys(S.caught).length+'/'+SP.length;
 }
 function gainXP(n){S.xp+=n;while(S.xp>=need(S.lvl)){S.xp-=need(S.lvl);S.lvl++;S.caps+=5;setTimeout(()=>toast('Niveau '+S.lvl+' atteint ! +5 capsules'),900)}hud();save()}
@@ -452,9 +545,9 @@ mapCv.addEventListener('pointerup',e=>{if(!pd)return;const o=pd;pd=null;if(o.dra
  if(gps&&REAL){const p=REAL.pois.find(p=>dist(p.x,p.y,wx,wy)<(p.arena?40:32));if(p){if(p.arena)A=realArena(p);else rp=p}}
  else{const i=Math.round(wx/CELL),j=Math.round(wy/CELL);
   if(dist(i*CELL,j*CELL,wx,wy)<40&&isArena(i,j))A=procArena(i,j);
-  else if(dist(i*CELL,j*CELL,wx,wy)<32&&isRel(i,j)){const d=dist(P.x,P.y,i*CELL,j*CELL);if(d<RG())useRel(i,j);else if(gps)toast('Relais à '+Math.round(d/M)+' m · marche jusqu\'à lui');else{P.tx=i*CELL;P.ty=j*CELL;P.goal={rel:[i,j]}}return}}
+  else if(dist(i*CELL,j*CELL,wx,wy)<32&&isRel(i,j)){const d=dist(P.x,P.y,i*CELL,j*CELL);if(d<RG())openRel({key:i+','+j,name:relName(i,j),x:i*CELL,y:j*CELL});else if(gps)toast('Relais à '+Math.round(d/M)+' m · marche jusqu\'à lui');else{P.tx=i*CELL;P.ty=j*CELL;P.goal={rel:[i,j]}}return}}
  if(A){const d=dist(P.x,P.y,A.x,A.y);if(d<RG())openRaid(A);else if(gps)toast((A.name||'Arène')+' · '+Math.round(d/M)+' m');else{P.tx=A.x;P.ty=A.y;P.goal={arena:A}}return}
- if(rp){const d=dist(P.x,P.y,rp.x,rp.y);if(d<RG())useRel('o'+rp.id,0,rp.name);else toast(rp.name+' · relais à '+Math.round(d/M)+' m');return}
+ if(rp){const d=dist(P.x,P.y,rp.x,rp.y);if(d<RG())openRel({key:'o'+rp.id,name:rp.name,x:rp.x,y:rp.y});else toast(rp.name+' · relais à '+Math.round(d/M)+' m');return}
  if(gps){toast('Marche pour déplacer ton drone');return}
  P.tx=wx;P.ty=wy;P.goal=null;$('#hint').hidden=true;
 });
@@ -496,11 +589,11 @@ function throwCap(){
  if(!cap)return;
  if(cap.ph==='won'||cap.ph==='fled'){closeCap();return}
  if(cap.ph!=='aim')return;
- if(S.caps<=0){toast('Plus de capsules · va à un relais rose');return}
- S.caps--;hud();
+ if(capCnt(capT)<=0){toast('Plus de '+CAPN[capT].toLowerCase()+'s · touche le compteur pour changer, ou va à un relais');return}
+ if(capT==='n')S.caps--;else S.items[capT]--;hud();
  const q=1-ringK(now());cap.q=q;
  const lab=q>.85?'Parfait !':q>.6?'Super !':q>.3?'Bien':'';
- const p=Math.min(.97,RAR[cap.s.rar].rate*(1+q*1.7)*(cap.w.raid?1.4:1));
+ const p=Math.min(.98,RAR[cap.s.rar].rate*(1+q*1.7)*(cap.w.raid?1.4:1)*CAPM[capT]);
  cap.ok=Math.random()<p;cap.shakes=cap.ok?3:Math.floor(Math.random()*3);
  cap.ph='throw';cap.t0=now();$('#capMsg').textContent=lab;$('#throw').disabled=true;$('#flee').hidden=true;
 }
@@ -512,9 +605,9 @@ function capStep(t){
  if(cap.ph==='throw'&&e>.55){cap.ph='absorb';cap.t0=t;$('#capMsg').textContent=''}
  else if(cap.ph==='absorb'&&e>.45){cap.ph='shake';cap.t0=t}
  else if(cap.ph==='shake'&&e>cap.shakes*.65+.35){cap.t0=t;
-  if(cap.ok){cap.ph='won';const s=cap.s,first=!S.caught[s.id];S.caught[s.id]=(S.caught[s.id]||0)+1;S.total++;
+  if(cap.ok){cap.ph='won';const s=cap.s,first=!S.caught[s.id];S.caught[s.id]=(S.caught[s.id]||0)+1;S.total++;const rq=rollQ(cap.w.raid);S.mons.push({u:++S.uid,sp:s.id,q:rq,t:Date.now()});
    const xp=Math.round(RAR[s.rar].xp*(1+cap.q*.5)*(first?2:1));wild=wild.filter(w=>w!==cap.w);
-   $('#capMsg').innerHTML='Capturé !<br><small style="font-size:16px;font-family:\'Exo 2\'">+'+xp+' XP'+(first?' · nouvelle espèce':'')+'</small>';
+   $('#capMsg').innerHTML='Capturé !<br><small style="font-size:16px;font-family:\'Exo 2\'">+'+xp+' XP'+(first?' · nouvelle espèce':'')+'<br>Rareté '+rq+' % · '+qLab(rq)+'</small>';
    $('#throw').textContent='CONTINUER';$('#throw').disabled=false;gainXP(xp)}
   else{cap.ph='burst';$('#capMsg').textContent='Il s\'est libéré !'}}
  else if(cap.ph==='burst'&&e>.5){cap.t0=t;
@@ -561,7 +654,7 @@ function drawCap(t){
 /* ---------- Raids ---------- */
 let RD=null;
 const BHP=[0,700,1500,2800,4500,7000];
-function team(boss){return Object.keys(S.caught).map(Number).map(i=>{const s=SP[i],pw=(s.rar+1)*8+Math.min(S.caught[i],10)+S.lvl,adv=ADV[s.type]===boss.type;return{s,pw,adv,sc:pw*(adv?1.5:1)}}).sort((a,b)=>b.sc-a.sc).slice(0,3)}
+function team(boss){return S.mons.filter(m=>!busy(m.u)).map(m=>{const s=SP[m.sp],pw=power(m),adv=ADV[s.type]===boss.type;return{s,pw,adv,sc:pw*(adv?1.5:1)}}).sort((a,b)=>b.sc-a.sc).slice(0,3)}
 function openRaid(A){P.tx=null;P.goal=null;RD={A,T:team(A.sp),ph:'lobby',hp:BHP[A.st],max:BHP[A.st],thp:100,fl:[],hit:-9,sh:0,shCd:0,warn:0};$('#raid').hidden=false;raidUI()}
 function closeRaid(){RD=null;$('#raid').hidden=true;near()}
 function raidUI(){const A=RD.A,go=$('#rGo');
@@ -581,7 +674,7 @@ function raidUI(){const A=RD.A,go=$('#rGo');
 }
 $('#rBack').onclick=()=>{if(RD&&RD.ph==='fight')toast('Tu as quitté le raid');closeRaid()};
 $('#rGo').onclick=()=>{if(!RD)return;const A=RD.A;
- if(RD.ph==='lobby'){if(A.done||!RD.T.length){closeRaid();return}const t=now();Object.assign(RD,{ph:'fight',end:t+45,nextAtk:t+3,warn:0});raidUI();return}
+ if(RD.ph==='lobby'){if(A.done||!RD.T.length){closeRaid();return}const t=now();Object.assign(RD,{ph:'fight',end:t+45,nextAtk:t+3,warn:0,boost:!!S.boostOn});if(S.boostOn){S.boostOn=false;save();toast('Booster de raid actif : +30 % de dégâts')}raidUI();return}
  if(RD.ph==='win'){const w={x:P.x,y:P.y,sp:A.sp.id,raid:1,tries:RD.tries};closeRaid();openCap(w);return}
  closeRaid()};
 $('#rShield').onclick=()=>{if(!RD||RD.ph!=='fight')return;const t=now();if(t<RD.shCd)return;RD.sh=t+.7;RD.shCd=t+1.4};
@@ -590,7 +683,7 @@ function raidEnd(win,why){const A=RD.A;RD.ph=win?'win':'lose';RD.why=why;
  raidUI()}
 $('#raidCv').addEventListener('pointerdown',e=>{if(!RD||RD.ph!=='fight')return;
  const b=e.currentTarget.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top,w=b.width,H=b.height,R=Math.min(w,H)*.2;
- const crit=dist(x,y,w/2,H*.42)<R*.5,dm=Math.round(RD.T.reduce((a,m)=>a+m.pw*(m.adv?1.5:1),0)/1.5*(.85+Math.random()*.3)*(crit?1.3:1));
+ const crit=dist(x,y,w/2,H*.42)<R*.5,dm=Math.round(RD.T.reduce((a,m)=>a+m.pw*(m.adv?1.5:1),0)/1.5*(.85+Math.random()*.3)*(crit?1.3:1)*(RD.boost?1.3:1));
  RD.hp=Math.max(0,RD.hp-dm);RD.hit=now();RD.fl.push({x,y:y-10,txt:(crit?'Critique ! ':'')+'-'+dm,col:crit?'#ffd23a':'#fff',t:now()});
  if(RD.hp<=0)raidEnd(true)});
 function raidStep(t){if(RD.ph!=='fight')return;const A=RD.A;
@@ -626,6 +719,124 @@ function drawRaid(t){
  if(n){const tw=Math.min(w-48,300),tx=(w-tw)/2,tyy=H*.95;c.fillStyle='#ffffff1c';c.fillRect(tx,tyy,tw,8);c.fillStyle=t-(RD.ouch||-9)<.3?'#ff3b5c':'#36e6ff';c.fillRect(tx,tyy,tw*Math.max(0,RD.thp)/100,8)}
  RD.fl=RD.fl.filter(f=>t-f.t<.9);for(const f of RD.fl){const u=(t-f.t)/.9;c.globalAlpha=1-u;c.fillStyle=f.col;c.font='800 18px Orbitron,sans-serif';c.textAlign='center';c.fillText(f.txt,f.x,f.y-u*40)}c.globalAlpha=1;
 }
+
+/* ---------- Inventaire, objets & expéditions ---------- */
+const CAPC={n:'#ff4fa3',sup:'#36e6ff',hyp:'#ffd23a'},CAPN={n:'Capsule',sup:'Super capsule',hyp:'Hyper capsule'},CAPM={n:1,sup:1.6,hyp:2.4};
+let capT='n',expT=0,invTab='mon',invSort='new',RS=null,curMon=null,relArm=0;
+const capCnt=k=>k==='n'?S.caps:(S.items[k]||0);
+function capSelUI(){$('#caps2').textContent=capCnt(capT)+' '+(capT==='n'?'':CAPN[capT].split(' ')[0]);$('#capPill').style.background='linear-gradient('+CAPC[capT]+' 50%,#2a1a50 50%)'}
+$('#capSel').onclick=()=>{const L=['n','sup','hyp'];let i=L.indexOf(capT);for(let k=1;k<=3;k++){const c2=L[(i+k)%3];if(c2==='n'||capCnt(c2)>0){capT=c2;break}}capSelUI();toast(CAPN[capT]+' · '+capCnt(capT)+' en stock')};
+const ITEMS=[
+ {k:'sup',n:'Super capsule',d:'Capture 1,6 fois plus efficace. Choisis-la en touchant le compteur de capsules.',col:'#36e6ff'},
+ {k:'hyp',n:'Hyper capsule',d:'Capture 2,4 fois plus efficace.',col:'#ffd23a'},
+ {k:'lure',n:'Leurre néon',d:'Attire 6 Nexoïdes tout près de toi.',col:'#ff4fa3',use:1},
+ {k:'chip',n:'Puce d\'XP',d:'Donne 250 XP.',col:'#c6ff3a',use:1},
+ {k:'boost',n:'Booster de raid',d:'+30 % de dégâts pendant ton prochain raid.',col:'#b78bff',use:1}];
+const LN={caps:'capsules',sup:'Super capsule',hyp:'Hyper capsule',lure:'Leurre néon',chip:'Puce d\'XP',boost:'Booster de raid'};
+const qLab=q=>q>=98?'Parfait':q>=85?'Exceptionnel':q>=60?'Excellent':q>=30?'Bon':'Ordinaire';
+const qCol=q=>q>=98?'#ffd23a':q>=85?'#ff4fa3':q>=60?'#c6ff3a':q>=30?'#36e6ff':'#a99fc9';
+const busy=u=>S.exp.find(e=>e.u===u);
+const power=m=>(SP[m.sp].rar+1)*8+Math.round(m.q/8)+S.lvl;
+const relName=(i,j)=>'Relais '+String.fromCharCode(65+((i%26)+26)%26)+'-'+(((j%90)+90)%90+10);
+const ago=ms=>{const m=Math.ceil(ms/60000);return m<=1?'moins d\'1 min':m+' min'};
+function itemIcon(c,k,x,y,r){if(k==='caps'||k==='sup'||k==='hyp'){const o=capT;capT=k==='caps'?'n':k;drawCapsule(c,x,y,r,0,8);capT=o;return}
+ const it=ITEMS.find(i=>i.k===k);c.save();c.translate(x,y);c.fillStyle='#120a24';c.strokeStyle=it.col;c.lineWidth=3;c.shadowColor=it.col;c.shadowBlur=10;c.beginPath();
+ if(k==='lure'){for(let q=0;q<6;q++){const a=q*Math.PI/3;c.lineTo(Math.cos(a)*r,Math.sin(a)*r)}}else if(k==='chip'){c.rect(-r*.8,-r*.8,r*1.6,r*1.6)}else{for(let q=0;q<10;q++){const a=q*Math.PI/5-Math.PI/2,rr2=q%2?r*.45:r;c.lineTo(Math.cos(a)*rr2,Math.sin(a)*rr2)}}
+ c.closePath();c.fill();c.stroke();c.shadowBlur=0;c.fillStyle=it.col;c.beginPath();c.arc(0,0,r*.3,0,7);c.fill();c.restore()}
+function loot(q){const n=2+Math.floor(q/35),g={};for(let k=0;k<n;k++){const r=Math.random()*100+q*.25;const it=r>112?'hyp':r>96?'boost':r>83?'sup':r>71?'lure':r>59?'chip':'caps';g[it]=(g[it]||0)+(it==='caps'?2+Math.floor(Math.random()*3):1)}
+ for(const k in g){if(k==='caps')S.caps+=g[k];else S.items[k]=(S.items[k]||0)+g[k]}return g}
+const lootTxt=g=>Object.entries(g).map(([k,n])=>n+' '+LN[k]+(n>1&&k!=='caps'?'s':'')).join(', ');
+function checkExp(){const t=Date.now(),done=S.exp.filter(e=>e.end<=t);if(!done.length)return;
+ S.exp=S.exp.filter(e=>e.end>t);
+ for(const e of done){const m=S.mons.find(m=>m.u===e.u);if(!m)continue;const g=loot(m.q);toast(SP[m.sp].name+' revient de '+e.name+' : '+lootTxt(g))}
+ hud();save();if(!$('#inv').hidden)renderInv();if(!$('#mon').hidden&&curMon)openMon(curMon.u);if(RS)renderRel()}
+function expPos(e,tn){const st=e.st||e.end-e.dur,u=Math.min(1,Math.max(0,(tn-st)/e.dur)),ez=k=>k<.5?2*k*k:1-(-2*k+2)**2/2,sx=e.sx??e.x,sy=e.sy??e.y;
+ if(u<.2){const k=ez(u/.2);return{x:sx+(e.x-sx)*k,y:sy+(e.y-sy)*k,tx:e.x,ty:e.y,u,ph:'en route'}}
+ if(u<.8){const a=tn/1000*1.1,r=34+8*Math.sin(tn/700);return{x:e.x+Math.cos(a)*r,y:e.y+Math.sin(a)*r*.6,tx:e.x,ty:e.y,u,ph:'explore'}}
+ const k=ez((u-.8)/.2);return{x:e.x+(P.x-e.x)*k,y:e.y+(P.y-e.y)*k,tx:P.x,ty:P.y,u,ph:'revient'}}
+function sendExp(m,R){
+ if(busy(m.u)){toast(SP[m.sp].name+' est déjà en expédition');return false}
+ if(S.exp.length>=3){toast('3 expéditions maximum en même temps');return false}
+ if(S.exp.some(e=>e.key===R.key)){toast('Un Nexoïde explore déjà ce relais');return false}
+ const dur=Math.round((5-m.q/100*2.5)*60000),st=Date.now();S.exp.push({u:m.u,key:R.key,name:R.name,x:R.x,y:R.y,sx:P.x,sy:P.y,st,end:st+dur,dur});save();$('#relS').hidden=true;RS=null;$('#inv').hidden=true;$('#mon').hidden=true;curMon=null;near();
+ toast(SP[m.sp].name+' part explorer '+R.name+' · retour dans '+ago(dur));return true}
+function nearestRel(){let b=null;const add=(key,name,x,y)=>{const d=dist(P.x,P.y,x,y);if(!b||d<b.d)b={key,name,x,y,d}};
+ if(gps&&REAL){for(const p of REAL.pois)if(!p.arena)add('o'+p.id,p.name,p.x,p.y)}
+ else{const ci=Math.round(P.x/CELL),cj=Math.round(P.y/CELL);for(let i=ci-4;i<=ci+4;i++)for(let j=cj-4;j<=cj+4;j++)if(isRel(i,j))add(i+','+j,relName(i,j),i*CELL,j*CELL)}
+ return b}
+function miniC(cv,sp,sil){const {c,w,h:H}=fit(cv);drawCreature(c,SP[sp],w/2,H*.56,w*.24,1,sil)}
+
+/* relais */
+function openRel(R){RS=R;P.tx=null;P.goal=null;$('#relS').hidden=false;renderRel()}
+function renderRel(){if(!RS)return;const R=RS,t=Date.now(),cd=(S.rel[R.key]||0)-t,ex=S.exp.find(e=>e.key===R.key);
+ $('#relName').textContent=R.name;
+ $('#relInfo').textContent=cd>0?'Relais en recharge, prochaines capsules dans '+ago(cd)+'.':'Relais prêt : récupère 3 à 5 capsules et 50 XP.';
+ const g=$('#relGet');g.disabled=cd>0;g.textContent=cd>0?'EN RECHARGE':'RÉCUPÉRER DES CAPSULES';
+ const L=S.mons.filter(m=>!busy(m.u)).sort((a,b)=>b.q-a.q).slice(0,40);
+ if(ex){const m=S.mons.find(m=>m.u===ex.u);$('#relExpTxt').textContent=(m?SP[m.sp].name:'Un Nexoïde')+' explore ce relais · retour dans '+ago(ex.end-t)+'.';$('#relMons').innerHTML=''}
+ else if(S.exp.length>=3){$('#relExpTxt').textContent='Expéditions : 3 en cours, c\'est le maximum. Attends un retour.';$('#relMons').innerHTML=''}
+ else if(!L.length){$('#relExpTxt').textContent='Capture un Nexoïde pour l\'envoyer en expédition ici.';$('#relMons').innerHTML=''}
+ else{$('#relExpTxt').textContent='Envoie un Nexoïde en expédition (2 min 30 à 5 min) : il rapporte des objets. Plus il est rare, plus il revient vite avec un meilleur butin.';
+  $('#relMons').innerHTML=L.map(m=>`<button data-u="${m.u}"><canvas></canvas>${SP[m.sp].name}<br><span class="qb" style="color:${qCol(m.q)}">${m.q} %</span></button>`).join('');
+  $('#relMons').querySelectorAll('button').forEach(b=>{const m=S.mons.find(m=>m.u===+b.dataset.u);miniC(b.querySelector('canvas'),m.sp);b.onclick=()=>{if(RS)sendExp(m,RS)}})}
+}
+$('#relGet').onclick=()=>{if(RS){useRel(RS.key,0,RS.name);renderRel()}};
+$('#relClose').onclick=()=>{$('#relS').hidden=true;RS=null};
+
+/* inventaire */
+function openInv(){$('#inv').hidden=false;renderInv()}
+function renderInv(){
+ $('#tMon').classList.toggle('on',invTab==='mon');$('#tIt').classList.toggle('on',invTab==='it');
+ $('#tMon').textContent='Nexoïdes ('+S.mons.length+')';
+ const B=$('#invBody'),t=Date.now();
+ if(invTab==='mon'){
+  if(!S.mons.length){B.innerHTML='<p class="note">Aucun Nexoïde pour l\'instant. Capture-en sur la carte !</p>';return}
+  const L=S.mons.slice().sort(invSort==='q'?(a,b)=>b.q-a.q:invSort==='sp'?(a,b)=>a.sp-b.sp||b.q-a.q:(a,b)=>b.t-a.t);
+  B.innerHTML=`<div class="sorts">Trier : <button data-s="new" class="${invSort==='new'?'on':''}">Récents</button><button data-s="q" class="${invSort==='q'?'on':''}">Rareté</button><button data-s="sp" class="${invSort==='sp'?'on':''}">Espèce</button></div>`+
+   `<p class="note">Expéditions en cours : ${S.exp.length}/3</p><div class="mgrid">`+L.map(m=>{const e=busy(m.u);return`<button class="mcard" data-u="${m.u}"><span class="pc" style="color:${qCol(m.q)}">${m.q} %</span><canvas></canvas>${SP[m.sp].name}${e?'<span class="st">En expédition · '+ago(e.end-t)+'</span>':''}</button>`}).join('')+'</div>';
+  B.querySelectorAll('.sorts button').forEach(b=>b.onclick=()=>{invSort=b.dataset.s;renderInv()});
+  B.querySelectorAll('.mcard').forEach(b=>{const m=S.mons.find(m=>m.u===+b.dataset.u);miniC(b.querySelector('canvas'),m.sp);b.onclick=()=>openMon(m.u)});
+ }else{
+  const rows=[{k:'caps',n:'Capsule',d:'Capsule de capture standard.',cnt:S.caps}].concat(ITEMS.map(i=>Object.assign({cnt:S.items[i.k]||0},i)));
+  B.innerHTML=(S.boostOn?'<p class="note" style="color:#b78bff">Booster de raid actif pour ton prochain raid.</p>':'')+rows.map(r=>`<div class="irow"><canvas data-k="${r.k}"></canvas><div><b>${r.n}</b><small>${r.d}</small></div><span class="n">${r.cnt}</span>${r.use?`<button data-k="${r.k}" ${r.cnt>0&&!(r.k==='boost'&&S.boostOn)?'':'disabled'}>Utiliser</button>`:''}</div>`).join('')+
+   '<p class="note">Trouve des objets en envoyant tes Nexoïdes en expédition depuis les relais roses.</p>';
+  B.querySelectorAll('canvas[data-k]').forEach(cv=>{const {c,w,h:H}=fit(cv);itemIcon(c,cv.dataset.k,w/2,H/2,w*.36)});
+  B.querySelectorAll('button[data-k]').forEach(b=>b.onclick=()=>useItem(b.dataset.k));
+ }
+}
+function useItem(k){if(!(S.items[k]>0))return;S.items[k]--;
+ if(k==='chip'){gainXP(250);toast('Puce d\'XP utilisée : +250 XP')}
+ else if(k==='boost'){S.boostOn=true;toast('Booster prêt pour ton prochain raid')}
+ else if(k==='lure'){for(let q=0;q<6;q++){const a=Math.random()*6.283,d=50+Math.random()*90;wild.push({x:P.x+Math.cos(a)*d,y:P.y+Math.sin(a)*d,sp:pickSpecies(),exp:now()+240})}toast('Leurre néon activé : 6 Nexoïdes approchent');$('#inv').hidden=true;near()}
+ hud();save();if(!$('#inv').hidden)renderInv()}
+$('#invBtn').onclick=openInv;
+$('#closeInv').onclick=()=>{$('#inv').hidden=true;near()};
+$('#tMon').onclick=()=>{invTab='mon';renderInv()};
+$('#tIt').onclick=()=>{invTab='it';renderInv()};
+
+/* fiche */
+function openMon(u){const m=S.mons.find(m=>m.u===u);if(!m){$('#mon').hidden=true;return}curMon=m;relArm=0;const s=SP[m.sp],e=busy(m.u),t=Date.now();
+ $('#mon').hidden=false;$('#mName').textContent=s.name;$('#mName').style.color=s.c1;
+ $('#mTags').innerHTML=`<span style="color:${RAR[s.rar].col}">${RAR[s.rar].n}</span><span>${s.type}</span><span>n° ${String(s.id+1).padStart(2,'0')}</span>`;
+ $('#mQ').textContent=m.q+' %';$('#mQ').style.color=qCol(m.q);$('#mQb').style.width=Math.max(2,m.q)+'%';$('#mQb').style.background=`linear-gradient(90deg,#36e6ff,${qCol(m.q)})`;
+ $('#mQl').textContent=qLab(m.q)+(m.q>=85?' · très rare !':'');$('#mQl').style.color=qCol(m.q);
+ const d=new Date(m.t);
+ $('#mInfo').innerHTML=`<dt>Capturé le</dt><dd>${d.toLocaleDateString('fr-FR')} à ${d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</dd><dt>Puissance de raid</dt><dd>${power(m)}</dd><dt>Avantage contre</dt><dd>${ADV[s.type]}</dd><dt>Statut</dt><dd>${e?'En expédition à '+e.name+' · retour dans '+ago(e.end-t):'Disponible'}</dd>`;
+ $('#mDesc').textContent=s.d;
+ const x=$('#mExp');x.disabled=!!e;x.textContent=e?'EN EXPÉDITION':'ENVOYER EN EXPÉDITION';
+ const r=$('#mRel');r.disabled=!!e;r.textContent='Relâcher';
+}
+$('#mExp').onclick=()=>{const m=curMon;if(!m)return;const R=nearestRel();
+ if(!R||R.d>=RG()){toast('Approche-toi d\'un relais rose pour l\'envoyer'+(R?' · le plus proche est à '+Math.round(R.d/M)+' m':''));return}
+ if(sendExp(m,R))openMon(m.u)};
+$('#mRel').onclick=()=>{const m=curMon;if(!m||busy(m.u))return;
+ if(!relArm){relArm=1;$('#mRel').textContent='Touche encore pour confirmer';return}
+ S.mons=S.mons.filter(x=>x.u!==m.u);S.caps++;save();hud();toast(SP[m.sp].name+' a été relâché · +1 capsule');$('#mon').hidden=true;curMon=null;renderInv()};
+$('#closeMon').onclick=()=>{$('#mon').hidden=true;curMon=null;renderInv()};
+function drawMon(t){if(!curMon)return;const {c,w,h:H}=fit($('#mCv'));c.clearRect(0,0,w,H);const s=SP[curMon.sp],R=Math.min(w,H)*.26,col=qCol(curMon.q);
+ c.strokeStyle=col;c.lineWidth=2;for(let k=1;k<4;k++){c.globalAlpha=.45-k*.1;c.beginPath();c.ellipse(w/2,H*.5+R*1.3,R*k*.6,R*k*.15,0,0,7);c.stroke()}c.globalAlpha=1;
+ if(curMon.q>=85){for(let k=0;k<10;k++){const a=k*.628+t*.5,d=R*(1.4+.2*Math.sin(t*2+k));c.fillStyle=col;c.globalAlpha=.6;c.beginPath();c.arc(w/2+Math.cos(a)*d,H*.5+Math.sin(a)*d*.6,2.5,0,7);c.fill()}c.globalAlpha=1}
+ drawCreature(c,s,w/2,H*.5,R,t,false)}
 
 /* ---------- Codex ---------- */
 function openCodex(){
@@ -721,8 +932,11 @@ function loop(){
 }
 function step(){
  const t=now(),dt=Math.min(.05,t-last);last=t;
+ if(t>expT){expT=t+1;checkExp()}
  if(cap){drawCap(t)}
  else if(RD){drawRaid(t)}
+ else if(!$('#mon').hidden){drawMon(t)}
+ else if(!$('#inv').hidden){}
  else if(!$('#ava').hidden){prevAv()}
  else if($('#codex').hidden){
   if(!intro){
@@ -733,7 +947,7 @@ function step(){
    else if(P.tx!==null){const dx=P.tx-P.x,dy=P.ty-P.y,d=Math.hypot(dx,dy);P.ang=Math.atan2(dy,dx);
     if(d<3){P.tx=null}else{const m=Math.min(d,SPD*dt);P.x+=dx/d*m;P.y+=dy/d*m}
     const g=P.goal;
-    if(g&&g.rel&&dist(P.x,P.y,g.rel[0]*CELL,g.rel[1]*CELL)<RG()*.7){P.tx=null;P.goal=null;useRel(g.rel[0],g.rel[1])}
+    if(g&&g.rel&&dist(P.x,P.y,g.rel[0]*CELL,g.rel[1]*CELL)<RG()*.7){P.tx=null;P.goal=null;openRel({key:g.rel[0]+','+g.rel[1],name:relName(g.rel[0],g.rel[1]),x:g.rel[0]*CELL,y:g.rel[1]*CELL})}
     else if(g&&g.arena&&dist(P.x,P.y,g.arena.x,g.arena.y)<RG()*.7){P.tx=null;P.goal=null;openRaid(g.arena)}
     else if(g&&!g.rel&&!g.arena&&wild.includes(g)&&dist(P.x,P.y,g.x,g.y)<RG()*.8){openCap(g)}}
    if(t>spawnT){spawnT=t+.6;wild=wild.filter(w=>w.exp>t&&dist(P.x,P.y,w.x,w.y)<1000);if(wild.length<20)spawn()}
