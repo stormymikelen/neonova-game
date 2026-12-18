@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Néonova</title>
-<meta name="claude:search" content="Néonova est un jeu de capture de créatures géolocalisé, avec un mode GPS réel et un mode simulé, dans l'esprit des jeux de chasse géolocalisés. Le joueur pilote un drone dans une ville futuriste aux néons, approche des Nexoïdes et les capture en lançant des capsules au bon moment, puis complète son Codex. Des relais roses donnent des capsules et de l'expérience, des arènes proposent des raids contre des boss, et la carte peut tourner au doigt ou suivre la boussole, et s'incliner en vue 3D pour voir plus loin. En mode GPS, la carte reprend les vraies rues du quartier depuis OpenStreetMap. Un inventaire liste chaque Nexoïde capturé avec sa rareté en pourcentage, et les Nexoïdes partent en expédition depuis les relais pour rapporter des objets. Un drone assistant activable collecte les relais proches et tente de capturer les Nexoïdes automatiquement. Musique synthwave générée. Les raids se jouent dans une arène en 3D où les créatures s'animent. Le joueur incarne un explorateur en combinaison néon, ou prend sa photo ou un Nexoïde comme avatar sur la carte.">
+<meta name="claude:search" content="Néonova est un jeu de capture de créatures géolocalisé, avec un mode GPS réel et un mode simulé, dans l'esprit des jeux de chasse géolocalisés. Le joueur pilote un drone dans une ville futuriste aux néons, approche des Nexoïdes et les capture en lançant des capsules au bon moment, puis complète son Codex. Des relais roses donnent des capsules et de l'expérience, des arènes proposent des raids contre des boss, et la carte peut tourner au doigt ou suivre la boussole, et s'incliner en vue 3D pour voir plus loin. En mode GPS, la carte reprend les vraies rues du quartier depuis OpenStreetMap. Un inventaire liste chaque Nexoïde capturé avec sa rareté en pourcentage, et les Nexoïdes partent en expédition depuis les relais pour rapporter des objets. Des expéditions automatiques envoient les Nexoïdes libres explorer les relais proches. Un drone assistant activable collecte les relais proches et tente de capturer les Nexoïdes automatiquement. Musique synthwave générée. Les raids se jouent dans une arène en 3D où les créatures s'animent. Le joueur incarne un explorateur en combinaison néon, ou prend sa photo ou un Nexoïde comme avatar sur la carte.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Exo+2:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -45,6 +45,10 @@ button:focus-visible{outline:2px solid var(--ac);outline-offset:3px}
 #droneBtn small{font-family:'Exo 2';font-size:10px;color:var(--dim)}
 #droneBtn.on{border-color:var(--ac);color:var(--ac);box-shadow:0 0 14px #c6ff3a88}
 #droneBtn.on small{color:var(--ac)}
+#expBtn{position:absolute;left:10px;top:calc(env(safe-area-inset-top) + 172px);width:56px;min-height:48px;border-radius:14px;background:var(--panel);border:2px solid var(--line);font-family:Orbitron;font-size:10px;line-height:1.25;display:grid;place-content:center;padding:4px 0}
+#expBtn small{font-family:'Exo 2';font-size:10px;color:var(--dim)}
+#expBtn.on{border-color:var(--pk);color:var(--pk);box-shadow:0 0 14px #ff4fa388}
+#expBtn.on small{color:var(--pk)}
 #musBtn{position:absolute;left:14px;top:calc(env(safe-area-inset-top) + 66px);width:44px;height:44px;border-radius:50%;background:var(--panel);border:2px solid var(--line);font-size:20px;color:var(--cy);padding:0}
 #musBtn.off{color:var(--dim);text-decoration:line-through;opacity:.6}
 #avaBtn{position:absolute;left:14px;bottom:calc(env(safe-area-inset-bottom) + 14px);width:56px;height:56px;border-radius:50%;background:var(--panel);border:2px solid var(--cy);box-shadow:0 0 14px #36e6ff66;padding:0;overflow:hidden}
@@ -77,6 +81,7 @@ button:focus-visible{outline:2px solid var(--ac);outline-offset:3px}
 <div id="near" aria-label="Nexoïdes à proximité"></div>
 <p class="hint" id="hint">Touche la carte pour te déplacer. Bouton 3D pour voir plus loin devant.</p>
 <button id="droneBtn" aria-pressed="false" aria-label="Drone assistant">DRONE<small id="droneSt">off</small></button>
+<button id="expBtn" aria-pressed="false" aria-label="Expéditions automatiques">EXPÉ<small id="expSt">auto off</small></button>
 <button id="musBtn" aria-label="Couper la musique">♪</button>
 <button id="avaBtn" aria-label="Changer d'avatar"><canvas id="avaMini"></canvas></button>
 <button id="invBtn" aria-label="Inventaire">SAC<small id="invN">0</small></button>
@@ -610,6 +615,15 @@ function drawDrone(c,t,k){c.save();c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c
  for(const [dx,dy] of [[-11,-7],[11,-7],[-11,7],[11,7]]){c.strokeStyle='#c6ff3a';c.lineWidth=2;c.beginPath();c.moveTo(0,0);c.lineTo(dx,dy);c.stroke();c.fillStyle='rgba(198,255,58,.35)';c.beginPath();c.ellipse(dx,dy,7,2.5*Math.abs(Math.sin(t*30)),0,0,7);c.fill()}
  c.fillStyle='#1d1238';c.strokeStyle='#c6ff3a';c.lineWidth=2;c.beginPath();c.arc(0,0,8,0,7);c.fill();c.stroke();c.fillStyle=DR.st==='work'?'#ff4fa3':'#c6ff3a';c.shadowColor=c.fillStyle;c.shadowBlur=10;c.beginPath();c.arc(0,1,3,0,7);c.fill();c.shadowBlur=0;c.restore()}
 droneUI();
+/* expéditions automatiques */
+let expAT=0;
+function expUI(){const b=$('#expBtn');b.classList.toggle('on',!!S.autoExp);b.setAttribute('aria-pressed',S.autoExp?'true':'false');$('#expSt').textContent=S.autoExp?'auto '+S.exp.length+'/3':'auto off'}
+$('#expBtn').onclick=()=>{S.autoExp=!S.autoExp;save();expAT=0;expUI();toast(S.autoExp?'Expéditions auto : tes Nexoïdes libres partent explorer les relais proches dès qu\'une place se libère':'Expéditions auto désactivées')};
+function autoExpStep(t){expUI();if(!S.autoExp||t<expAT)return;expAT=t+3;if(S.exp.length>=3)return;
+ const R=droneR(),taken=new Set(S.exp.map(e=>e.key)),rel=LAST.rels.map(o=>o.r).filter(r=>!taken.has(r.key)&&dist(P.x,P.y,r.x,r.y)<R).sort((a,b)=>dist(P.x,P.y,a.x,a.y)-dist(P.x,P.y,b.x,b.y))[0];
+ if(!rel)return;const m=S.mons.filter(x=>!busy(x.u)).sort((a,b)=>b.q-a.q)[0];if(!m)return;
+ sendExp(m,{key:rel.key,name:rel.name,x:rel.x,y:rel.y})}
+expUI();
 
 /* ---------- HUD ---------- */
 function hud(){
@@ -1410,7 +1424,7 @@ function step(){
     else if(g&&g.arena&&dist(P.x,P.y,g.arena.x,g.arena.y)<RG()*.7){P.tx=null;P.goal=null;openArena(g.arena)}
     else if(g&&!g.rel&&!g.arena&&wild.includes(g)&&dist(P.x,P.y,g.x,g.y)<RG()*.8){openCap(g)}}
    {const mv=dist(P.x,P.y,P.lx??P.x,P.ly??P.y)/Math.max(dt,.001);P.lx=P.x;P.ly=P.y;P.wk=mv>6?t:P.wk||0;P.walk=t-P.wk<.25;if(mv>6){const sx=Math.cos(P.ang+ROT);if(Math.abs(sx)>.15)P.face=sx>0?1:-1}}
-   droneStep(t,dt);
+   droneStep(t,dt);autoExpStep(t);
    if(t>spawnT){spawnT=t+.6;wild=wild.filter(w=>w.exp>t&&dist(P.x,P.y,w.x,w.y)<1000);if(wild.length<20)spawn()}
    if(t>nearT){nearT=t+.7;near()}
    if(t>saveT){saveT=t+5;if(!gps){S.x=P.x;S.y=P.y}save()}
