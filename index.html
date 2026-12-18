@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Néonova</title>
-<meta name="claude:search" content="Néonova est un jeu de capture de créatures géolocalisé, avec un mode GPS réel et un mode simulé, dans l'esprit des jeux de chasse géolocalisés. Le joueur pilote un drone dans une ville futuriste aux néons, approche des Nexoïdes et les capture en lançant des capsules au bon moment, puis complète son Codex. Des relais roses donnent des capsules et de l'expérience, des arènes proposent des raids contre des boss, et la carte peut tourner au doigt ou suivre la boussole, et s'incliner en vue 3D pour voir plus loin. En mode GPS, la carte reprend les vraies rues du quartier depuis OpenStreetMap. Un inventaire liste chaque Nexoïde capturé avec sa rareté en pourcentage, et les Nexoïdes partent en expédition depuis les relais pour rapporter des objets. Des expéditions automatiques envoient les Nexoïdes libres explorer les relais proches. Un drone assistant activable collecte les relais proches et tente de capturer les Nexoïdes automatiquement. Musique synthwave générée. Les raids se jouent dans une arène en 3D où les créatures s'animent. Le joueur incarne un explorateur en combinaison néon, ou prend sa photo ou un Nexoïde comme avatar sur la carte.">
+<meta name="claude:search" content="Néonova est un jeu de capture de créatures géolocalisé, avec un mode GPS réel et un mode simulé, dans l'esprit des jeux de chasse géolocalisés. Le joueur pilote un drone dans une ville futuriste aux néons, approche des Nexoïdes et les capture en lançant des capsules au bon moment, puis complète son Codex. Des relais roses donnent des capsules et de l'expérience, des arènes proposent des raids contre des boss, et la carte peut tourner au doigt ou suivre la boussole, et s'incliner en vue 3D pour voir plus loin. En mode GPS, la carte reprend les vraies rues du quartier depuis OpenStreetMap. Un inventaire liste chaque Nexoïde capturé avec sa rareté en pourcentage, et les Nexoïdes partent en expédition depuis les relais pour rapporter des objets. Des expéditions automatiques envoient les Nexoïdes libres explorer les relais proches. Un drone assistant activable collecte les relais proches et tente de capturer les Nexoïdes automatiquement. Le joueur construit une seule base avec des modules (générateur, laboratoire, habitat, antenne, hangar, entraînement) payés en néonium. Musique synthwave générée. Les raids se jouent dans une arène en 3D où les créatures s'animent. Le joueur incarne un explorateur en combinaison néon, ou prend sa photo ou un Nexoïde comme avatar sur la carte.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Exo+2:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -49,6 +49,9 @@ button:focus-visible{outline:2px solid var(--ac);outline-offset:3px}
 #expBtn small{font-family:'Exo 2';font-size:10px;color:var(--dim)}
 #expBtn.on{border-color:var(--pk);color:var(--pk);box-shadow:0 0 14px #ff4fa388}
 #expBtn.on small{color:var(--pk)}
+#baseBtn{position:absolute;left:10px;top:calc(env(safe-area-inset-top) + 226px);width:56px;min-height:48px;border-radius:14px;background:var(--panel);border:2px solid #36e6ff;color:#36e6ff;font-family:Orbitron;font-size:10px;line-height:1.25;display:grid;place-content:center;padding:4px 0}
+#baseBtn small{font-size:12px}
+.neo{font-size:15px;color:#36e6ff;margin-right:6px}
 #musBtn{position:absolute;left:14px;top:calc(env(safe-area-inset-top) + 66px);width:44px;height:44px;border-radius:50%;background:var(--panel);border:2px solid var(--line);font-size:20px;color:var(--cy);padding:0}
 #musBtn.off{color:var(--dim);text-decoration:line-through;opacity:.6}
 #avaBtn{position:absolute;left:14px;bottom:calc(env(safe-area-inset-bottom) + 14px);width:56px;height:56px;border-radius:50%;background:var(--panel);border:2px solid var(--cy);box-shadow:0 0 14px #36e6ff66;padding:0;overflow:hidden}
@@ -76,12 +79,13 @@ button:focus-visible{outline:2px solid var(--ac);outline-offset:3px}
 <header class="hud">
   <div class="lv"><b class="num" id="lvl">1</b><div><span>Niveau · <em style="display:inline;background:none;font-style:normal" id="xpt">0</em></span><i><em id="xpb"></em></i></div></div>
   <div class="brand">Néonova</div>
-  <div class="caps"><span class="pill"></span><span id="caps">15</span></div>
+  <div class="caps"><span class="neo">◆ <span id="neo">0</span></span><span class="pill"></span><span id="caps">15</span></div>
 </header>
 <div id="near" aria-label="Nexoïdes à proximité"></div>
 <p class="hint" id="hint">Touche la carte pour te déplacer. Bouton 3D pour voir plus loin devant.</p>
 <button id="droneBtn" aria-pressed="false" aria-label="Drone assistant">DRONE<small id="droneSt">off</small></button>
 <button id="expBtn" aria-pressed="false" aria-label="Expéditions automatiques">EXPÉ<small id="expSt">auto off</small></button>
+<button id="baseBtn" aria-label="Ma base">BASE<small>◆</small></button>
 <button id="musBtn" aria-label="Couper la musique">♪</button>
 <button id="avaBtn" aria-label="Changer d'avatar"><canvas id="avaMini"></canvas></button>
 <button id="invBtn" aria-label="Inventaire">SAC<small id="invN">0</small></button>
@@ -206,6 +210,23 @@ button:focus-visible{outline:2px solid var(--ac);outline-offset:3px}
     <p id="mDesc"></p>
     <div class="row"><button id="mExp">ENVOYER EN EXPÉDITION</button><button id="mRel">Relâcher</button></div>
   </div>
+</section>
+
+<style>
+#baseOv .body{padding:0 16px calc(env(safe-area-inset-bottom) + 24px);max-width:680px;margin:0 auto}
+#bCv{display:block;width:100%;height:min(30vh,240px)}
+.bneo{font-family:Orbitron;color:#36e6ff;font-size:18px}
+.bprod{display:flex;gap:8px;margin:6px 0 10px}.bprod span{flex:1;padding:10px;border-radius:14px;background:#1d1238;text-align:center;font-size:13px;color:var(--dim)}.bprod b{display:block;font-family:Orbitron;font-size:20px;color:var(--ink)}
+.bbig{width:100%;border-radius:14px;background:linear-gradient(90deg,#36e6ff,var(--ac));color:#120a24;font-family:Orbitron;font-size:14px;min-height:52px;margin:4px 0 12px}.bbig:disabled{opacity:.4}
+.bmods{display:grid;gap:8px}.bmod{display:flex;gap:10px;align-items:center;padding:12px;border-radius:16px;background:#1d1238;border:1px solid #ffffff14}
+.bmod div{flex:1}.bmod small{display:block;color:var(--dim);font-size:13px;line-height:1.35;margin-top:2px}.bmod .lv{font-size:12px;color:#36e6ff}
+.bmod button{min-width:96px;border-radius:12px;background:var(--pk);font-weight:700;font-size:13px;line-height:1.2;padding:4px 8px}.bmod button:disabled{opacity:.4}.bmod .mx{font-family:Orbitron;color:var(--ac);font-size:13px}
+#bRes{margin:-2px 0 4px}#bRes button.on{border:2px solid var(--ac)}
+.ghostb{width:100%;border-radius:14px;background:#ffffff10;font-weight:600;margin-top:14px;font-size:14px}
+</style>
+<section id="baseOv" class="ov" hidden aria-label="Ma base" style="overflow:auto">
+  <div class="chead"><h2>Ma base</h2><span class="bneo">◆ <span id="bNeo">0</span></span><button id="closeBase">Fermer</button></div>
+  <div class="body"><canvas id="bCv"></canvas><div id="bBody"></div></div>
 </section>
 
 <style>
@@ -398,7 +419,7 @@ let wild=[],spawnT=0,saveT=0,nearT=0;
 const isArena=(i,j)=>h(i,j,11)<.15&&!(i===0&&j===0);
 const isRel=(i,j)=>h(i,j,7)<.2&&!isArena(i,j)&&!(i===0&&j===0);
 let ROT=0,compass=false,heading=null,oriOn=false;
-function pickSpecies(){let r=Math.random()*100,k=0;for(;k<3;k++){if(r<RAR[k].w)break;r-=RAR[k].w}const L=SP.filter(s=>s.rar===k);return L[Math.floor(Math.random()*L.length)].id}
+function pickSpecies(){const ab=(typeof nearBase==='function'&&nearBase())?1+.3*bm('ant'):1,W=RAR.map((x,i)=>x.w*(i?ab:1)),tot=W.reduce((a,b)=>a+b,0);let r=Math.random()*tot,k=0;for(;k<3;k++){if(r<W[k])break;r-=W[k]}const L=SP.filter(s=>s.rar===k);return L[Math.floor(Math.random()*L.length)].id}
 function spawn(){const a=Math.random()*6.283,d=180+Math.random()*480;wild.push({x:P.x+Math.cos(a)*d,y:P.y+Math.sin(a)*d,sp:pickSpecies(),exp:now()+(gps?240:70)+Math.random()*(gps?180:60)})}
 
 function drawBlock(c,i,j){
@@ -553,6 +574,7 @@ function drawMap(t){
   for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)drawBlock(c,i,j);}
   for(let i=i0;i<=i1+1;i++)for(let j=j0;j<=j1+1;j++){if(isArena(i,j))ars.push(procArena(i,j));else if(isRel(i,j))rels.push({x:i*CELL,y:j*CELL,key:i+','+j,name:relName(i,j),s:i*.3+j*.7})}
  }
+ {const bp=basePos();if(bp){c.strokeStyle='rgba(54,230,255,.35)';c.lineWidth=3;c.setLineDash([4,10]);c.beginPath();c.arc(bp.x,bp.y,RANGE*1.2,0,7);c.stroke();c.setLineDash([]);c.fillStyle='rgba(54,230,255,.06)';c.fill()}}
  if(!S.beta){c.setLineDash([10,12]);c.lineDashOffset=-t*20;c.strokeStyle='rgba(54,230,255,.6)';c.lineWidth=3;c.beginPath();c.arc(P.x,P.y,RANGE,0,7);c.stroke();c.setLineDash([]);c.fillStyle='rgba(54,230,255,.08)';c.fill()}
  if(P.tx!==null){c.strokeStyle='#c6ff3a';c.lineWidth=3;c.globalAlpha=.6+.4*Math.sin(t*6);c.beginPath();c.arc(P.tx,P.ty,12,0,7);c.stroke();c.globalAlpha=1}
  for(const e of S.exp){const ep=expPos(e,tn);c.setLineDash([8,10]);c.lineDashOffset=-t*30;c.strokeStyle='rgba(198,255,58,.6)';c.lineWidth=3;c.beginPath();c.moveTo(ep.x,ep.y);c.lineTo(ep.tx,ep.ty);c.stroke();c.setLineDash([])}
@@ -562,6 +584,9 @@ function drawMap(t){
  const SC=(x,y)=>{const dx=x-P.x,dy=y-P.y,rx=dx*cr-dy*sr,ry=dx*sr+dy*cr,f=V.D/(V.D-ry*V.sn);return[W/2+rx*f,V.PY+ry*V.cs*f,f]};
  const vis=p=>p[2]>0&&p[0]>-90&&p[0]<W+90&&p[1]>-140&&p[1]<H+90;
  const items=[];
+ const bpos=basePos();LAST.base=null;
+ if(bpos){const p=SC(bpos.x,bpos.y);LAST.base=p;items.push([p,()=>{drawBase(s2,t,1);s2.font='800 11px Orbitron,sans-serif';const tw=s2.measureText('MA BASE').width+14;s2.fillStyle='rgba(18,10,36,.85)';rr(s2,-tw/2,-96,tw,20,10);s2.fill();s2.fillStyle='#36e6ff';s2.textAlign='center';s2.fillText('MA BASE',0,-82)}]);
+  (S.base.res||[]).forEach((u,i)=>{const m=S.mons.find(x=>x.u===u);if(!m)return;const a=t*.4+i*2.1,rp=SC(bpos.x+Math.cos(a)*70,bpos.y+Math.sin(a)*40);items.push([rp,()=>{s2.fillStyle='rgba(0,0,0,.4)';s2.beginPath();s2.ellipse(0,14,10,3,0,0,7);s2.fill();drawCreature(s2,SP[m.sp],0,-2,11,t+i,false)}])})}
  LAST.rels=rels.map(r=>({r,p:SC(r.x,r.y)}));LAST.ars=ars.map(A=>({A,p:SC(A.x,A.y)}));LAST.wild=wild.map(w=>({w,p:SC(w.x,w.y)}));
  LAST.rels.forEach(({r,p})=>items.push([p,()=>drawRel(s2,0,0,t+r.s*.13,(S.rel[r.key]||0)>tn)]));
  LAST.ars.forEach(({A,p})=>items.push([p,()=>drawArena(s2,0,0,t,A)]));
@@ -580,6 +605,9 @@ function drawMap(t){
  if(S.drone&&DR.st==='work'&&DR.tg&&DR.scr){const tp=SC(DR.tg.x,DR.tg.y),dp=DR.scr,kk=Math.min(1.35,dp[2]);items.push([[tp[0],tp[1]+.01,tp[2]],()=>{}]);
   DR.beam=[dp[0],dp[1]-34*kk,tp[0],tp[1]-(DR.tg.k==='mon'?8:14)*Math.min(1.35,tp[2])]}else DR.beam=null;
  items.sort((a,b)=>a[0][1]-b[0][1]).forEach(([p,fn])=>{if(!vis(p))return;s2.save();s2.translate(p[0],p[1]);const k=Math.min(1.35,p[2]);s2.scale(k,k);fn();s2.restore()});
+ if(bpos&&LAST.base&&!vis(LAST.base)){const dx=bpos.x-P.x,dy=bpos.y-P.y,rx=dx*cr-dy*sr,ry=dx*sr+dy*cr,a=Math.atan2(ry*V.cs,rx),ax=W/2+Math.cos(a)*(W/2-34),ay=V.PY+Math.sin(a)*Math.min(V.PY-140,H-V.PY-130);
+  s2.save();s2.translate(ax,ay);s2.fillStyle='rgba(18,10,36,.85)';s2.beginPath();s2.arc(0,0,22,0,7);s2.fill();s2.strokeStyle='#36e6ff';s2.lineWidth=2;s2.stroke();s2.rotate(a);s2.fillStyle='#36e6ff';s2.beginPath();s2.moveTo(30,0);s2.lineTo(21,-7);s2.lineTo(21,7);s2.closePath();s2.fill();s2.restore();
+  s2.fillStyle='#36e6ff';s2.font='800 10px Orbitron,sans-serif';s2.textAlign='center';s2.fillText('BASE',ax,ay-2);s2.font='600 10px "Exo 2",sans-serif';s2.fillText(Math.round(Math.hypot(dx,dy)/M)+' m',ax,ay+10)}
  if(DR.beam){const [x1,y1,x2,y2]=DR.beam,u=(t-DR.t0)/1.1,col=DR.tg.k==='mon'?'#c6ff3a':'#ff4fa3';s2.strokeStyle=col;s2.globalAlpha=.5+.4*Math.sin(t*20);s2.lineWidth=6;s2.beginPath();s2.moveTo(x1,y1);s2.lineTo(x2,y2);s2.stroke();s2.globalAlpha=1;
   if(DR.tg.k==='mon'){const cx=x1+(x2-x1)*Math.min(1,u*2),cy=y1+(y2-y1)*Math.min(1,u*2);s2.save();s2.translate(cx,cy);s2.scale(.5,.5);drawCapsule(s2,0,0,16,u*12,12);s2.restore()}}
  if(DR.fx&&t-DR.fx.t<.8){const p=SC(DR.fx.x,DR.fx.y),u=(t-DR.fx.t)/.8;s2.strokeStyle=DR.fx.ok?'#c6ff3a':'#ff3b5c';s2.globalAlpha=1-u;s2.lineWidth=3;s2.beginPath();s2.arc(p[0],p[1]-8,10+u*40,0,7);s2.stroke();s2.globalAlpha=1}
@@ -589,7 +617,7 @@ function drawMap(t){
 
 /* ---------- Drone assistant : collecte les relais et capture automatiquement ---------- */
 const DR={x:P.x,y:P.y,st:'idle',tg:null,t0:0,next:0,lastMsg:0,noCap:0};
-const droneR=()=>S.beta?520:RANGE*1.8;
+const droneR=()=>(S.beta?520:RANGE*1.8)*(1+.25*bm('hang'));
 function droneUI(){const b=$('#droneBtn');b.classList.toggle('on',!!S.drone);b.setAttribute('aria-pressed',S.drone?'true':'false');$('#droneSt').textContent=S.drone?({idle:'patrouille',go:'en route',work:DR.tg&&DR.tg.k==='mon'?'capture…':'collecte…'}[DR.st]||''):'off'}
 $('#droneBtn').onclick=()=>{S.drone=!S.drone;save();DR.x=P.x;DR.y=P.y;DR.st='idle';DR.tg=null;DR.next=now()+1;droneUI();toast(S.drone?'Drone activé : il collecte les relais et tente de capturer les Nexoïdes autour de toi':'Drone désactivé')};
 function droneFind(t){const R=droneR(),tn=Date.now();
@@ -600,8 +628,8 @@ function droneFind(t){const R=droneR(),tn=Date.now();
 function droneResolve(){const g=DR.tg;if(!g)return;
  if(g.k==='rel'){useRel(g.r.key,0,'Drone · '+g.r.name);return}
  const w=g.w;if(!wild.includes(w)||S.caps<=0)return;const s=SP[w.sp];S.caps--;
- const q=.25+Math.random()*.35,p=Math.min(.9,RAR[s.rar].rate*(1+q*1.7)*.85);
- if(Math.random()<p){const first=!S.caught[s.id];S.caught[s.id]=(S.caught[s.id]||0)+1;S.total++;const rq=rollQ(false);S.mons.push({u:++S.uid,sp:s.id,q:rq,t:Date.now()});
+ const q=.25+Math.random()*.35,p=Math.min(.9,RAR[s.rar].rate*(1+q*1.7)*.85*(1+.1*bm('hang')));
+ if(Math.random()<p){const first=!S.caught[s.id];S.caught[s.id]=(S.caught[s.id]||0)+1;S.total++;const rq=rollQ(false);S.mons.push({u:++S.uid,sp:s.id,q:rq,t:Date.now()});S.neo=(S.neo||0)+5+s.rar*5;
   wild=wild.filter(x=>x!==w);sfx('catch');DR.fx={ok:1,t:now(),x:w.x,y:w.y};toast('Drone : '+s.name+' capturé ! Rareté '+rq+' %'+(first?' · nouvelle espèce':''));gainXP(Math.round(RAR[s.rar].xp*.8*(first?2:1)))}
  else{const fled=Math.random()<.45;if(fled)wild=wild.filter(x=>x!==w);sfx('fail');DR.fx={ok:0,t:now(),x:w.x,y:w.y};toast('Drone : '+s.name+(fled?' s\'est enfui':' s\'est échappé de la capsule'));hud();save()}}
 function droneStep(t,dt){if(!S.drone)return;const hx=P.x+Math.cos(t*.9)*48,hy=P.y+Math.sin(t*.9)*48;
@@ -625,10 +653,77 @@ function autoExpStep(t){expUI();if(!S.autoExp||t<expAT)return;expAT=t+3;if(S.exp
  sendExp(m,{key:rel.key,name:rel.name,x:rel.x,y:rel.y})}
 expUI();
 
+/* ---------- Base du joueur (une seule) ---------- */
+const BMOD=[
+ {k:'gen',n:'Générateur de capsules',d:l=>'1 capsule toutes les '+[0,6,4,2][l]+' min (stock max '+[0,10,20,40][l]+')'},
+ {k:'lab',n:'Laboratoire',d:l=>'1 objet toutes les '+[0,20,15,10][l]+' min (stock max '+[0,3,6,10][l]+')'},
+ {k:'hab',n:'Habitat',d:l=>l+' Nexoïde'+(l>1?'s':'')+' résident'+(l>1?'s':'')+', chacun produit '+[0,10,20,30][l]+' néonium/h'},
+ {k:'ant',n:'Antenne d\'attraction',d:l=>'près de ta base : +'+5*l+' Nexoïdes et +'+30*l+' % de rares'},
+ {k:'hang',n:'Hangar à drones',d:l=>'drone : portée +'+25*l+' %, captures +'+10*l+' %'},
+ {k:'train',n:'Centre d\'entraînement',d:l=>'dégâts en raid +'+8*l+' %'}];
+const BCOST=[60,180,450],BREL=200;
+let LASTFIX=null,relArmB=0;
+const bm=k=>(S.base&&S.base.m[k])||0;
+function basePos(){const B=S.base;if(!B)return null;if(B.gps){if(!gps||!cosL)return null;return pj(B.lat,B.lon)}if(gps)return null;return{x:B.x,y:B.y}}
+const nearBase=()=>{const b=basePos();return!!b&&dist(P.x,P.y,b.x,b.y)<RANGE*3};
+const atBase=()=>{const b=basePos();return!!b&&dist(P.x,P.y,b.x,b.y)<Math.max(RG(),RANGE)*1.2};
+function addNeo(n){S.neo=(S.neo||0)+n;hud()}
+function pend(){const B=S.base,t=Date.now(),o={caps:0,items:0,neo:0};if(!B)return o;
+ if(bm('gen')){const P2=[0,6,4,2][bm('gen')]*60000;o.caps=Math.min([0,10,20,40][bm('gen')],Math.floor((t-B.t.gen)/P2))}
+ if(bm('lab')){const P2=[0,20,15,10][bm('lab')]*60000;o.items=Math.min([0,3,6,10][bm('lab')],Math.floor((t-B.t.lab)/P2))}
+ if(bm('hab')&&B.res.length){o.neo=Math.floor(Math.min(24,(t-B.t.hab)/3600000)*[0,10,20,30][bm('hab')]*B.res.length)}return o}
+function baseCollect(){const B=S.base,o=pend(),t=Date.now(),got=[];
+ if(o.caps){S.caps+=o.caps;got.push(o.caps+' capsules');const P2=[0,6,4,2][bm('gen')]*60000;B.t.gen=o.caps>=[0,10,20,40][bm('gen')]?t:B.t.gen+o.caps*P2}
+ if(o.items){const g={};for(let i=0;i<o.items;i++){const r=Math.random();const k=r<.05?'hyp':r<.15?'boost':r<.35?'lure':r<.6?'chip':'sup';g[k]=(g[k]||0)+1;S.items[k]=(S.items[k]||0)+1}got.push(lootTxt(g));const P2=[0,20,15,10][bm('lab')]*60000;B.t.lab=o.items>=[0,3,6,10][bm('lab')]?t:B.t.lab+o.items*P2}
+ if(o.neo){addNeo(o.neo);got.push(o.neo+' néonium');B.t.hab=t}
+ sfx('coin');toast(got.length?'Base : '+got.join(', '):'Rien à récolter pour l\'instant');hud();save();renderBase()}
+function buildBase(){if(S.base)return;let B;if(gps){if(!LASTFIX){toast('Position GPS pas encore connue');return}B={gps:true,lat:LASTFIX.la,lon:LASTFIX.lo}}else B={gps:false,x:P.x,y:P.y};
+ const t=Date.now();S.base=Object.assign(B,{m:{},t:{gen:t,lab:t,hab:t},res:[],at:t});save();sfx('catch');toast('Ta base est construite ici !');renderBase()}
+function moveBase(){if(!S.base)return;if((S.neo||0)<BREL){toast('Il faut '+BREL+' néonium pour déménager');return}
+ if(!relArmB){relArmB=1;$('#bMove').textContent='Touche encore pour déménager ici ('+BREL+' néonium)';return}
+ const keep=S.base;if(gps){if(!LASTFIX)return;keep.gps=true;keep.lat=LASTFIX.la;keep.lon=LASTFIX.lo;delete keep.x;delete keep.y}else{keep.gps=false;keep.x=P.x;keep.y=P.y}
+ S.neo-=BREL;relArmB=0;save();hud();toast('Base déménagée ici');renderBase()}
+function upMod(k){const l=bm(k);if(l>=3)return;const c=BCOST[l];if((S.neo||0)<c){toast('Il te manque '+(c-(S.neo||0))+' néonium');return}
+ S.neo-=c;S.base.m[k]=l+1;if(!l&&(k==='gen'||k==='lab'||k==='hab'))S.base.t[k]=Date.now();sfx('catch');save();hud();toast(BMOD.find(x=>x.k===k).n+(l?' amélioré au niveau '+(l+1):' construit'));renderBase()}
+function openBase(){relArmB=0;$('#baseOv').hidden=false;renderBase()}
+function renderBase(){if($('#baseOv').hidden)return;const B=S.base,bp=basePos(),el=$('#bBody');$('#bNeo').textContent=S.neo||0;
+ if(!B){el.innerHTML=`<p class="note">Tu n'as pas encore de base. Construis-la à l'endroit où tu te trouves${gps?' (ta vraie position GPS)':''} : elle y restera. <b>Une seule base possible.</b></p><button class="bbig" id="bBuild">CONSTRUIRE MA BASE ICI</button>
+  <p class="note">Gagne du <b>néonium</b> (◆) en capturant, en visitant les relais, en réussissant des raids et avec les expéditions, puis dépense-le pour construire des modules.</p>`;$('#bBuild').onclick=buildBase;return}
+ if(!bp){el.innerHTML=`<p class="note">Ta base a été construite en mode ${B.gps?'GPS (vraie position)':'simulé'}. Passe dans ce mode pour la voir et la gérer.</p>`;return}
+ const d=dist(P.x,P.y,bp.x,bp.y),near=atBase(),o=pend(),has=o.caps||o.items||o.neo;
+ el.innerHTML=`<p class="note">${near?'Tu es à ta base.':'Ta base est à '+Math.round(d/M)+' m. Va sur place pour récolter (tu peux construire à distance).'}</p>
+  <div class="bprod"><span><b>${o.caps}</b> capsules</span><span><b>${o.items}</b> objets</span><span><b>${o.neo}</b> néonium</span></div>
+  <button class="bbig" id="bCol" ${near&&has?'':'disabled'}>${near?(has?'RÉCOLTER':'RIEN À RÉCOLTER'):'RÉCOLTE SUR PLACE'}</button>
+  <div class="bmods">${BMOD.map(md=>{const l=bm(md.k),c=BCOST[l];return`<div class="bmod"><div><b>${md.n}</b> <span class="lv">${l?'niv. '+l:'non construit'}</span><small>${l?md.d(l):'Niveau 1 : '+md.d(1)}${l&&l<3?'<br>Niveau '+(l+1)+' : '+md.d(l+1):''}</small></div>${l<3?`<button data-k="${md.k}" ${(S.neo||0)>=c?'':'disabled'}>${l?'Améliorer':'Construire'}<br>◆ ${c}</button>`:'<span class="mx">MAX</span>'}</div>`+(md.k==='hab'&&l?'<div class="hlist" id="bRes"></div>':'')}).join('')}</div>
+  <button class="ghostb" id="bMove">Déménager ma base ici (◆ ${BREL})</button>`;
+ $('#bCol').onclick=baseCollect;$('#bMove').onclick=moveBase;el.querySelectorAll('.bmod button').forEach(b=>b.onclick=()=>upMod(b.dataset.k));
+ if(bm('hab')){const R=$('#bRes'),L=S.mons.slice().sort((a,b)=>(B.res.includes(b.u)-B.res.includes(a.u))||b.q-a.q).slice(0,30);
+  R.innerHTML=L.length?L.map(m=>`<button data-u="${m.u}" class="${B.res.includes(m.u)?'on':''}"><canvas></canvas>${SP[m.sp].name}<br><span class="qb" style="color:${qCol(m.q)}">${B.res.includes(m.u)?'résident':m.q+' %'}</span></button>`).join(''):'<p class="note">Capture des Nexoïdes pour les installer.</p>';
+  R.querySelectorAll('button').forEach(b=>{const m=S.mons.find(x=>x.u===+b.dataset.u);miniC(b.querySelector('canvas'),m.sp);b.onclick=()=>{const i=B.res.indexOf(m.u);
+   if(i>=0)B.res.splice(i,1);else{if(B.res.length>=bm('hab')){toast('Habitat plein ('+bm('hab')+' place'+(bm('hab')>1?'s':'')+') · améliore-le');return}if(B.res.length)B.t.hab=Math.min(B.t.hab,Date.now());B.res.push(m.u)}
+   B.res=B.res.filter(u=>S.mons.some(x=>x.u===u));save();renderBase()}})}}
+function drawBase(c,t,s){const M=(S.base&&S.base.m)||{},K=(SUITS[(S.av&&S.av.c)||0]||SUITS[0]).a;c.save();c.scale(s,s);
+ c.fillStyle='rgba(54,230,255,.14)';c.strokeStyle='#36e6ff';c.lineWidth=2;c.beginPath();for(let k=0;k<6;k++){const a=k*Math.PI/3;c.lineTo(Math.cos(a)*50,Math.sin(a)*22)}c.closePath();c.fill();c.stroke();
+ if(M.ant){const h=46+M.ant*10;c.strokeStyle='#b78bff';c.lineWidth=3;c.beginPath();c.moveTo(-32,-6);c.lineTo(-32,-6-h);c.stroke();for(let i=1;i<=M.ant;i++){c.beginPath();c.moveTo(-40,-6-h*i/(M.ant+1));c.lineTo(-24,-6-h*i/(M.ant+1));c.stroke()}
+  const pr=(t*.8)%1;c.strokeStyle='#b78bff';c.globalAlpha=1-pr;c.beginPath();c.arc(-32,-6-h,4+pr*18,0,7);c.stroke();c.globalAlpha=1;c.fillStyle='#ff4fa3';c.beginPath();c.arc(-32,-6-h,4,0,7);c.fill()}
+ if(M.hang){c.fillStyle='#24184a';c.strokeStyle='#c6ff3a';c.lineWidth=2;rr(c,18,-22,30,18,4);c.fill();c.stroke();c.fillStyle='#c6ff3a';c.globalAlpha=.5;c.fillRect(26,-14,14,10);c.globalAlpha=1}
+ c.fillStyle='#251852';c.strokeStyle=K;c.lineWidth=2;rr(c,-20,-30,40,30,6);c.fill();c.stroke();
+ c.fillStyle='rgba(54,230,255,.35)';c.beginPath();c.arc(0,-30,20,Math.PI,0);c.fill();c.strokeStyle='#36e6ff';c.stroke();
+ c.fillStyle=K;for(let i=0;i<3;i++)c.fillRect(-14+i*11,-20,6,8);
+ c.strokeStyle='#e9e4ff';c.lineWidth=2;c.beginPath();c.moveTo(0,-50);c.lineTo(0,-64);c.stroke();c.fillStyle=K;c.shadowColor=K;c.shadowBlur=14;c.beginPath();c.arc(0,-66,4+Math.sin(t*4),0,7);c.fill();c.shadowBlur=0;
+ if(M.gen){c.fillStyle='#2b1e5c';c.strokeStyle='#ffd23a';c.lineWidth=2;rr(c,-44,0,18,20,4);c.fill();c.stroke();c.fillStyle='#ffd23a';c.beginPath();c.moveTo(-34,3);c.lineTo(-39,11);c.lineTo(-35,11);c.lineTo(-37,18);c.lineTo(-31,9);c.lineTo(-35,9);c.closePath();c.fill()}
+ if(M.lab){c.fillStyle='rgba(92,255,200,.35)';c.strokeStyle='#5cffc8';c.lineWidth=2;c.beginPath();c.arc(34,14,12,Math.PI,0);c.closePath();c.fill();c.stroke();c.fillStyle='#5cffc8';c.beginPath();c.arc(34+Math.sin(t*3)*4,9,2,0,7);c.fill()}
+ if(M.train){c.strokeStyle='#ff4fa3';c.lineWidth=2;c.beginPath();c.ellipse(0,18,16,5,0,0,7);c.stroke()}
+ if(M.hab)for(let i=0;i<M.hab;i++){c.fillStyle='#24184a';c.strokeStyle='#ff9de0';c.lineWidth=2;c.beginPath();c.arc(-16+i*16,26,6,Math.PI,0);c.closePath();c.fill();c.stroke()}
+ c.restore()}
+$('#baseBtn').onclick=openBase;
+$('#closeBase').onclick=()=>{$('#baseOv').hidden=true};
+function drawBasePrev(t){const {c,w,h:H}=fit($('#bCv'));c.clearRect(0,0,w,H);if(!S.base){c.globalAlpha=.35;drawBase(c,t,Math.min(w/130,H/110));c.globalAlpha=1}else{c.save();c.translate(w/2,H*.72);drawBase(c,t,Math.min(w/130,H/110));c.restore()}}
+
 /* ---------- HUD ---------- */
 function hud(){
  $('#lvl').textContent=S.lvl;$('#xpt').textContent=S.xp+' / '+need(S.lvl)+' XP';$('#xpb').style.width=Math.min(100,S.xp/need(S.lvl)*100)+'%';
- $('#caps').textContent=S.caps;capSelUI();$('#invN').textContent=S.mons.length;
+ $('#caps').textContent=S.caps;capSelUI();$('#invN').textContent=S.mons.length;$('#neo').textContent=S.neo||0;
  $('#cnt').textContent=Object.keys(S.caught).length+'/'+SP.length;
 }
 function gainXP(n){S.xp+=n;while(S.xp>=need(S.lvl)){S.xp-=need(S.lvl);S.lvl++;S.caps+=5;setTimeout(()=>toast('Niveau '+S.lvl+' atteint ! +5 capsules'),900)}hud();save()}
@@ -660,9 +755,10 @@ sprCv.addEventListener('pointerup',e=>{ptUp(e);if(!pd)return;const o=pd;pd=null;
  const b=sprCv.getBoundingClientRect(),V=view(),sx=e.clientX-b.left,sy=e.clientY-b.top;
  // 1) objets touchés à l'écran (créatures, arènes, relais)
  let best=null;const chk=(p,yo,rad,o)=>{if(!(p[2]>0))return;const k=Math.min(1.35,p[2]),d=dist(sx,sy,p[0],p[1]-yo*k)/(rad*k+10);if(d<1&&(!best||d<best.d))best={d,o}};
- LAST.wild.forEach(({w,p})=>chk(p,6,28,{w}));LAST.ars.forEach(({A,p})=>chk(p,40,34,{A}));LAST.rels.forEach(({r,p})=>chk(p,10,24,{r}));
+ LAST.wild.forEach(({w,p})=>chk(p,6,28,{w}));if(LAST.base)chk(LAST.base,30,44,{base:1});LAST.ars.forEach(({A,p})=>chk(p,40,34,{A}));LAST.rels.forEach(({r,p})=>chk(p,10,24,{r}));
  if(best){const o=best.o;
   if(o.w){goTo(o.w);return}
+  if(o.base){openBase();return}
   if(o.A){const A=o.A,d=dist(P.x,P.y,A.x,A.y);if(d<RG())openArena(A);else if(gps)toast((A.name||'Arène')+' · '+Math.round(d/M)+' m');else{P.tx=A.x;P.ty=A.y;P.goal={arena:A}}return}
   const r=o.r,d=dist(P.x,P.y,r.x,r.y);
   if(d<RG())openRel({key:r.key,name:r.name,x:r.x,y:r.y});else if(gps)toast(r.name+' · relais à '+Math.round(d/M)+' m');
@@ -694,7 +790,7 @@ addEventListener('keydown',e=>{K[e.key.toLowerCase()]=1;if(e.key.startsWith('Arr
 addEventListener('keyup',e=>{delete K[e.key.toLowerCase()]});
 function useRel(i,j,name){const k=name?i:i+','+j,t=Date.now();
  if((S.rel[k]||0)>t){toast('Relais en recharge · '+Math.ceil((S.rel[k]-t)/1000)+' s');return}
- const n=3+Math.floor(Math.random()*3);S.caps+=n;S.rel[k]=t+120000;sfx('coin');toast((name?name+' · ':'Relais activé : ')+'+'+n+' capsules, +50 XP');gainXP(50);
+ const n=3+Math.floor(Math.random()*3);S.caps+=n;S.rel[k]=t+120000;sfx('coin');S.neo=(S.neo||0)+10;toast((name?name+' · ':'Relais activé : ')+'+'+n+' capsules, +50 XP, +10 ◆');gainXP(50);
 }
 
 /* ---------- Capture ---------- */
@@ -729,7 +825,7 @@ function capStep(t){
  if(cap.ph==='throw'&&e>.55){cap.ph='absorb';cap.t0=t;$('#capMsg').textContent=''}
  else if(cap.ph==='absorb'&&e>.45){cap.ph='shake';cap.t0=t}
  else if(cap.ph==='shake'&&e>cap.shakes*.65+.35){cap.t0=t;
-  if(cap.ok){cap.ph='won';const s=cap.s,first=!S.caught[s.id];S.caught[s.id]=(S.caught[s.id]||0)+1;S.total++;const rq=rollQ(cap.w.raid);S.mons.push({u:++S.uid,sp:s.id,q:rq,t:Date.now()});
+  if(cap.ok){cap.ph='won';const s=cap.s,first=!S.caught[s.id];S.caught[s.id]=(S.caught[s.id]||0)+1;S.total++;const rq=rollQ(cap.w.raid);S.mons.push({u:++S.uid,sp:s.id,q:rq,t:Date.now()});S.neo=(S.neo||0)+5+s.rar*5;
    const xp=Math.round(RAR[s.rar].xp*(1+cap.q*.5)*(first?2:1));wild=wild.filter(w=>w!==cap.w);
    sfx('catch');$('#capMsg').innerHTML='Capturé !<br><small style="font-size:16px;font-family:\'Exo 2\'">+'+xp+' XP'+(first?' · nouvelle espèce':'')+'<br>Rareté '+rq+' % · '+qLab(rq)+'</small>';
    $('#throw').textContent='CONTINUER';$('#throw').disabled=false;gainXP(xp)}
@@ -928,7 +1024,7 @@ $('#rGo').onclick=()=>{if(!RD)return;const A=RD.A;
  closeRaid()};
 $('#rShield').onclick=()=>{if(!RD||RD.ph!=='fight')return;const t=now();if(t<RD.shCd)return;RD.sh=t+.7;RD.shCd=t+1.4};
 const alive=()=>RD.T.filter(m=>m.hp>0);
-const baseDmg=()=>alive().reduce((a,m)=>a+m.pw*(m.adv?1.5:1),0)/1.5*(RD.boost?1.3:1);
+const baseDmg=()=>alive().reduce((a,m)=>a+m.pw*(m.adv?1.5:1),0)/1.5*(RD.boost?1.3:1)*(1+.08*bm('train'));
 /* ---------- Effets visuels propres à chaque compétence ---------- */
 const MB=(col,op)=>new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:op??1,side:THREE.DoubleSide,depthWrite:false});
 const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
@@ -1049,7 +1145,7 @@ function effTxt(e){const p=[];if(e.dmg)p.push('dégâts ×'+fr(e.dmg));if(e.hits
  if(e.stun)p.push('étourdit '+fr(e.stun)+' s');if(e.cancel)p.push('annule la charge du boss');if(e.heal)p.push('soigne l\'équipe de '+e.heal);if(e.self)p.push('se soigne de '+e.self);
  if(e.guard)p.push('bloque la prochaine attaque');if(e.buff)p.push('+'+e.buff[0]+' % de dégâts d\'équipe pendant '+e.buff[1]+' s');return p.join(', ')}
 const buffK=()=>RD&&RD.buff&&RD.buff.until>now()?1+RD.buff.pct/100:1;
-const mDmg=m=>m.pw*(m.adv?1.5:1)/1.5*(RD.boost?1.3:1)*buffK();
+const mDmg=m=>m.pw*(m.adv?1.5:1)/1.5*(RD.boost?1.3:1)*buffK()*(1+.08*bm('train'));
 function bossPt(){const w=$('#raidCv').clientWidth,H=$('#raidCv').clientHeight;return RD.three&&RD.bossScr?RD.bossScr:[w/2,H*.4]}
 function hitBoss(dm,txt,col,x,y){if(!RD||RD.ph!=='fight')return;RD.hp=Math.max(0,RD.hp-dm);RD.hit=now();const b=bossPt();RD.fl.push({x:x??b[0]+(Math.random()-.5)*80,y:(y??b[1]-20)+(x==null?(Math.random()-.5)*30:0),txt,col,t:now()});if(RD.hp<=0)raidEnd(true)}
 function memberHit(m){if(!RD||RD.ph!=='fight'||m.hp<=0)return;const crit=Math.random()<.12,dm=Math.round(mDmg(m)*(.85+Math.random()*.3)*(crit?1.3:1));
@@ -1090,7 +1186,7 @@ function drawSkillBar(c,m,x,y,wd,t){const bk=m.hp>0?Math.min(1,1-((m.bcd||0)-t)/
  c.fillStyle='#ffffff1c';c.fillRect(x,y+6,wd,5);c.fillStyle=full?(Math.sin(t*10)>0?'#ffd23a':'#ff4fa3'):'#ff4fa3';c.fillRect(x,y+6,wd*k,5);
  if(!S.autoRaid&&m.hp>0&&(full||bk>=1)){c.fillStyle=full?'#ffd23a':'#36e6ff';c.font='800 10px "Exo 2",sans-serif';c.textAlign='center';c.fillText((full?'ULTIME : '+SK[m.s.id].u.n:SK[m.s.id].b.n).toUpperCase(),x+wd/2,y+23,wd+10)}}
 function raidEnd(win,why){const A=RD.A;RD.ph=win?'win':'lose';RD.why=why;RD.endT=now();if(win&&T3&&RD.three)fxBurst(T3.boss.position.clone(),A.sp.c1,30);
- if(win){S.raid[A.key]=A.slot;RD.tries=3+A.st;S.caps+=2+A.st;gainXP(200*A.st);sfx('catch');toast('Raid réussi ! +'+(2+A.st)+' capsules')}else sfx('fail');
+ if(win){S.raid[A.key]=A.slot;RD.tries=3+A.st;S.caps+=2+A.st;S.neo=(S.neo||0)+40*A.st;gainXP(200*A.st);sfx('catch');toast('Raid réussi ! +'+(2+A.st)+' capsules')}else sfx('fail');
  raidUI()}
 $('#raidCv').addEventListener('pointerdown',e=>{if(!RD||RD.ph!=='fight')return;
  const b=e.currentTarget.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top,w=b.width,H=b.height,R=Math.min(w,H)*.2;
@@ -1214,8 +1310,8 @@ function itemIcon(c,k,x,y,r){if(k==='caps'||k==='sup'||k==='hyp'){const o=capT;c
  if(k==='lure'){for(let q=0;q<6;q++){const a=q*Math.PI/3;c.lineTo(Math.cos(a)*r,Math.sin(a)*r)}}else if(k==='chip'){c.rect(-r*.8,-r*.8,r*1.6,r*1.6)}else{for(let q=0;q<10;q++){const a=q*Math.PI/5-Math.PI/2,rr2=q%2?r*.45:r;c.lineTo(Math.cos(a)*rr2,Math.sin(a)*rr2)}}
  c.closePath();c.fill();c.stroke();c.shadowBlur=0;c.fillStyle=it.col;c.beginPath();c.arc(0,0,r*.3,0,7);c.fill();c.restore()}
 function loot(q){const n=2+Math.floor(q/35),g={};for(let k=0;k<n;k++){const r=Math.random()*100+q*.25;const it=r>112?'hyp':r>96?'boost':r>83?'sup':r>71?'lure':r>59?'chip':'caps';g[it]=(g[it]||0)+(it==='caps'?2+Math.floor(Math.random()*3):1)}
- for(const k in g){if(k==='caps')S.caps+=g[k];else S.items[k]=(S.items[k]||0)+g[k]}return g}
-const lootTxt=g=>Object.entries(g).map(([k,n])=>n+' '+LN[k]+(n>1&&k!=='caps'?'s':'')).join(', ');
+ g.neo=8+Math.floor(q/8);for(const k in g){if(k==='caps')S.caps+=g[k];else if(k==='neo')S.neo=(S.neo||0)+g[k];else S.items[k]=(S.items[k]||0)+g[k]}return g}
+const lootTxt=g=>Object.entries(g).map(([k,n])=>n+' '+(k==='neo'?'néonium':LN[k]+(n>1&&k!=='caps'?'s':''))).join(', ');
 function checkExp(){const t=Date.now(),done=S.exp.filter(e=>e.end<=t);if(!done.length)return;
  S.exp=S.exp.filter(e=>e.end>t);
  for(const e of done){const m=S.mons.find(m=>m.u===e.u);if(!m)continue;const g=loot(m.q);toast(SP[m.sp].name+' revient de '+e.name+' : '+lootTxt(g))}
@@ -1303,7 +1399,7 @@ $('#mExp').onclick=()=>{const m=curMon;if(!m||busy(m.u))return;
  if(sendExp(m,R))openMon(m.u)};
 $('#mRel').onclick=()=>{const m=curMon;if(!m||busy(m.u))return;
  if(!relArm){relArm=1;$('#mRel').textContent='Touche encore pour confirmer';return}
- S.mons=S.mons.filter(x=>x.u!==m.u);S.caps++;save();hud();toast(SP[m.sp].name+' a été relâché · +1 capsule');$('#mon').hidden=true;curMon=null;renderInv()};
+ S.mons=S.mons.filter(x=>x.u!==m.u);S.caps++;S.neo=(S.neo||0)+3;if(S.base)S.base.res=S.base.res.filter(u=>u!==m.u);save();hud();toast(SP[m.sp].name+' a été relâché · +1 capsule');$('#mon').hidden=true;curMon=null;renderInv()};
 $('#closeMon').onclick=()=>{$('#mon').hidden=true;curMon=null;renderInv()};
 function drawMon(t){if(!curMon)return;const {c,w,h:H}=fit($('#mCv'));c.clearRect(0,0,w,H);const s=SP[curMon.sp],R=Math.min(w,H)*.26,col=qCol(curMon.q);
  c.strokeStyle=col;c.lineWidth=2;for(let k=1;k<4;k++){c.globalAlpha=.45-k*.1;c.beginPath();c.ellipse(w/2,H*.5+R*1.3,R*k*.6,R*k*.15,0,0,7);c.stroke()}c.globalAlpha=1;
@@ -1326,7 +1422,7 @@ function begin(){intro=false;$('#intro').hidden=true;setTimeout(()=>{$('#hint').
 $('#start').onclick=()=>{auInit();loadThree();gps=false;P.x=S.x;P.y=S.y;begin()};
 let cosL=0,REAL=null,loading=false,failT=0;
 const pj=(la,lo)=>({x:lo*111320*cosL*M,y:-la*110540*M});
-function proj(p){const la=p.coords.latitude,lo=p.coords.longitude;if(!cosL)cosL=Math.cos(la*Math.PI/180);
+function proj(p){const la=p.coords.latitude,lo=p.coords.longitude;LASTFIX={la,lo};if(!cosL)cosL=Math.cos(la*Math.PI/180);
  const q=pj(la,lo);$('#osm').hidden=false;if(!loading&&now()>failT&&(!REAL||dist(q.x,q.y,REAL.cx,REAL.cy)>560))loadReal(la,lo);return q}
 const HALF=450; // mètres autour de toi
 async function loadReal(la,lo){
@@ -1409,6 +1505,7 @@ function step(){
  else if(RD){drawRaid(t)}
  else if(!$('#mon').hidden){drawMon(t)}
  else if(!$('#inv').hidden){}
+ else if(!$('#baseOv').hidden){drawBasePrev(t);if(t>(window.__bR||0)){window.__bR=t+5;renderBase()}}
  else if(!$('#ava').hidden){prevAv()}
  else if($('#codex').hidden){
   if(!intro){
@@ -1425,7 +1522,7 @@ function step(){
     else if(g&&!g.rel&&!g.arena&&wild.includes(g)&&dist(P.x,P.y,g.x,g.y)<RG()*.8){openCap(g)}}
    {const mv=dist(P.x,P.y,P.lx??P.x,P.ly??P.y)/Math.max(dt,.001);P.lx=P.x;P.ly=P.y;P.wk=mv>6?t:P.wk||0;P.walk=t-P.wk<.25;if(mv>6){const sx=Math.cos(P.ang+ROT);if(Math.abs(sx)>.15)P.face=sx>0?1:-1}}
    droneStep(t,dt);autoExpStep(t);
-   if(t>spawnT){spawnT=t+.6;wild=wild.filter(w=>w.exp>t&&dist(P.x,P.y,w.x,w.y)<1000);if(wild.length<20)spawn()}
+   if(t>spawnT){spawnT=t+.6;wild=wild.filter(w=>w.exp>t&&dist(P.x,P.y,w.x,w.y)<1000);if(wild.length<20+(nearBase()?5*bm('ant'):0))spawn()}
    if(t>nearT){nearT=t+.7;near()}
    if(t>saveT){saveT=t+5;if(!gps){S.x=P.x;S.y=P.y}save()}
   }
