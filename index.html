@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Néonova</title>
-<meta name="claude:search" content="Néonova est un jeu de capture de créatures géolocalisé, avec un mode GPS réel et un mode simulé, dans l'esprit des jeux de chasse géolocalisés. Le joueur pilote un drone dans une ville futuriste aux néons, approche des Nexoïdes et les capture en lançant des capsules au bon moment, puis complète son Codex. Des relais roses donnent des capsules et de l'expérience. Le joueur peut prendre sa photo ou un Nexoïde comme avatar sur la carte.">
+<meta name="claude:search" content="Néonova est un jeu de capture de créatures géolocalisé, avec un mode GPS réel et un mode simulé, dans l'esprit des jeux de chasse géolocalisés. Le joueur pilote un drone dans une ville futuriste aux néons, approche des Nexoïdes et les capture en lançant des capsules au bon moment, puis complète son Codex. Des relais roses donnent des capsules et de l'expérience. En mode GPS, la carte reprend les vraies rues du quartier depuis OpenStreetMap. Le joueur peut prendre sa photo ou un Nexoïde comme avatar sur la carte.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Exo+2:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -58,6 +58,7 @@ button:focus-visible{outline:2px solid var(--ac);outline-offset:3px}
 <nav class="dock"><button id="codexBtn" aria-label="Ouvrir le Codex">CODEX<small id="cnt">0/12</small></button></nav>
 <div id="toast" role="status"></div>
 <div id="gpsChip" hidden>GPS</div>
+<a id="osm" hidden href="https://www.openstreetmap.org/copyright" style="position:absolute;right:14px;top:calc(env(safe-area-inset-top) + 96px);font-size:11px;color:#a99fc9;text-decoration:none;background:#120a24aa;padding:1px 6px;border-radius:6px">© OpenStreetMap</a>
 
 <style>
 .ov{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg)}
@@ -155,7 +156,7 @@ button:focus-visible{outline:2px solid var(--ac);outline-offset:3px}
     </ol>
     <button id="startGps">JOUER AVEC MA VRAIE POSITION</button>
     <button id="start" class="alt">Mode simulé (sans GPS)</button>
-    <small id="gpsNote">En mode GPS, marche pour te déplacer : la ville néon se construit autour de ta vraie position. Ta progression est gardée sur cet appareil.</small>
+    <small id="gpsNote">En mode GPS, marche pour te déplacer : la carte néon est celle de tes vraies rues (OpenStreetMap). Ta progression est gardée sur cet appareil.</small>
   </div>
 </section>
 </div>
@@ -327,14 +328,18 @@ function drawMap(t){
  c.fillStyle='#120a24';c.fillRect(0,0,w,H);
  const ox=P.x-w/2,oy=P.y-H/2;
  c.save();c.translate(-ox,-oy);
+ const tn=Date.now();
+ if(gps&&REAL){c.drawImage(REAL.cv,REAL.x0,REAL.y0,REAL.size,REAL.size);
+  for(const p of REAL.pois)if(p.x>ox-60&&p.x<ox+w+60&&p.y>oy-80&&p.y<oy+H+60)drawRel(c,p.x,p.y,t+(p.id%97)*.13,(S.rel['o'+p.id]||0)>tn);
+ }else{
  const i0=Math.floor(ox/CELL)-1,i1=Math.floor((ox+w)/CELL)+1,j0=Math.floor(oy/CELL)-1,j1=Math.floor((oy+H)/CELL)+1;
  c.strokeStyle='rgba(54,230,255,.16)';c.lineWidth=2;c.setLineDash([14,14]);c.beginPath();
  for(let i=i0;i<=i1;i++){c.moveTo(i*CELL,oy);c.lineTo(i*CELL,oy+H)}
  for(let j=j0;j<=j1;j++){c.moveTo(ox,j*CELL);c.lineTo(ox+w,j*CELL)}
  c.stroke();c.setLineDash([]);
  for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)drawBlock(c,i,j);
- const tn=Date.now();
  for(let i=i0;i<=i1+1;i++)for(let j=j0;j<=j1+1;j++)if(isRel(i,j))drawRel(c,i*CELL,j*CELL,t+i*.3+j*.7,(S.rel[i+','+j]||0)>tn);
+ }
  if(P.tx!==null){c.strokeStyle='#c6ff3a';c.lineWidth=2;c.globalAlpha=.6+.4*Math.sin(t*6);c.beginPath();c.arc(P.tx,P.ty,10,0,7);c.stroke();c.globalAlpha=1}
  drawPlayer(c,t);
  wild.slice().sort((a,b)=>a.y-b.y).forEach(wd=>{const s=SP[wd.sp],inR=dist(P.x,P.y,wd.x,wd.y)<RANGE;
@@ -367,17 +372,19 @@ mapCv.addEventListener('pointerup',e=>{if(!pd||dist(pd.x,pd.y,e.clientX,e.client
  const b=mapCv.getBoundingClientRect(),wx=P.x+e.clientX-b.left-b.width/2,wy=P.y+e.clientY-b.top-b.height/2;
  const hit=wild.find(w=>dist(w.x,w.y-4,wx,wy)<34);
  if(hit){goTo(hit);return}
+ if(gps&&REAL){const p=REAL.pois.find(p=>dist(p.x,p.y,wx,wy)<32);
+  if(p){const d=dist(P.x,P.y,p.x,p.y);if(d<RANGE)useRel('o'+p.id,0,p.name);else toast(p.name+' · relais à '+Math.round(d/M)+' m');return}}
  const i=Math.round(wx/CELL),j=Math.round(wy/CELL);
- if(isRel(i,j)&&dist(i*CELL,j*CELL,wx,wy)<32){if(dist(P.x,P.y,i*CELL,j*CELL)<RANGE)useRel(i,j);else if(gps)toast('Relais à '+Math.round(dist(P.x,P.y,i*CELL,j*CELL)/M)+' m · marche jusqu\'à lui');else{P.tx=i*CELL;P.ty=j*CELL;P.goal={rel:[i,j]}}return}
+ if(!(gps&&REAL)&&isRel(i,j)&&dist(i*CELL,j*CELL,wx,wy)<32){if(dist(P.x,P.y,i*CELL,j*CELL)<RANGE)useRel(i,j);else if(gps)toast('Relais à '+Math.round(dist(P.x,P.y,i*CELL,j*CELL)/M)+' m · marche jusqu\'à lui');else{P.tx=i*CELL;P.ty=j*CELL;P.goal={rel:[i,j]}}return}
  if(gps){toast('Marche pour déplacer ton drone');return}
  P.tx=wx;P.ty=wy;P.goal=null;$('#hint').hidden=true;
 });
 const K={};
 addEventListener('keydown',e=>{K[e.key.toLowerCase()]=1;if(e.key.startsWith('Arrow'))e.preventDefault()});
 addEventListener('keyup',e=>{delete K[e.key.toLowerCase()]});
-function useRel(i,j){const k=i+','+j,t=Date.now();
+function useRel(i,j,name){const k=name?i:i+','+j,t=Date.now();
  if((S.rel[k]||0)>t){toast('Relais en recharge · '+Math.ceil((S.rel[k]-t)/1000)+' s');return}
- const n=3+Math.floor(Math.random()*3);S.caps+=n;S.rel[k]=t+120000;toast('Relais activé : +'+n+' capsules, +50 XP');gainXP(50);
+ const n=3+Math.floor(Math.random()*3);S.caps+=n;S.rel[k]=t+120000;toast((name?name+' · ':'Relais activé : ')+'+'+n+' capsules, +50 XP');gainXP(50);
 }
 
 /* ---------- Capture ---------- */
@@ -471,7 +478,53 @@ $('#closeCodex').onclick=()=>{$('#codex').hidden=true};
 const introCv=$('#introCv');let intro=true;
 function begin(){intro=false;$('#intro').hidden=true;setTimeout(()=>{$('#hint').hidden=true},7000);wild=[];for(let k=0;k<6;k++)spawn();near()}
 $('#start').onclick=()=>{gps=false;P.x=S.x;P.y=S.y;begin()};
-function proj(p){const la=p.coords.latitude,lo=p.coords.longitude;return{x:lo*111320*Math.cos(la*Math.PI/180)*M,y:-la*110540*M}}
+let cosL=0,REAL=null,loading=false,failT=0;
+const pj=(la,lo)=>({x:lo*111320*cosL*M,y:-la*110540*M});
+function proj(p){const la=p.coords.latitude,lo=p.coords.longitude;if(!cosL)cosL=Math.cos(la*Math.PI/180);
+ const q=pj(la,lo);if(!loading&&now()>failT&&(!REAL||dist(q.x,q.y,REAL.cx,REAL.cy)>560))loadReal(la,lo);return q}
+const HALF=450; // mètres autour de toi
+async function loadReal(la,lo){
+ loading=true;if(!REAL)toast('Chargement de la vraie carte…');
+ const dLa=HALF/110540,dLo=HALF/(111320*cosL),b=[la-dLa,lo-dLo,la+dLa,lo+dLo].map(v=>v.toFixed(6)).join(',');
+ const q=`[out:json][timeout:25];(way["highway"](${b});way["building"](${b});way["leisure"~"park|garden|pitch|playground"](${b});way["landuse"~"grass|forest|recreation_ground|meadow|cemetery"](${b});way["natural"~"water|wood|scrub"](${b});way["waterway"](${b});way["railway"="rail"](${b});node["amenity"~"cafe|restaurant|bar|pharmacy|library|townhall|cinema|theatre|fountain|place_of_worship|post_office|fast_food|school|arts_centre"]["name"](${b});node["tourism"]["name"](${b});node["historic"]["name"](${b}););out geom;`;
+ for(const u of['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter']){
+  try{const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q)});
+   if(!r.ok)throw 0;const j=await r.json();const first=!REAL;REAL=buildReal(j,la,lo);$('#osm').hidden=false;loading=false;if(first)toast('Carte de ton quartier chargée');return}catch(e){}
+ }
+ loading=false;failT=now()+30;if(!REAL)toast('Vraie carte indisponible pour l\'instant · nouvel essai dans 30 s');
+}
+function buildReal(j,la,lo){
+ const C=pj(la,lo),hp=HALF*M,size=hp*2,x0=C.x-hp,y0=C.y-hp,sc=Math.min(1.6,4000/size);
+ const cv=document.createElement('canvas');cv.width=cv.height=Math.round(size*sc);
+ const c=cv.getContext('2d');c.scale(sc,sc);c.translate(-x0,-y0);
+ c.fillStyle='#120a24';c.fillRect(x0,y0,size,size);
+ const A=[],W=[],Rd=[],Bd=[],Rl=[],pois=[];
+ for(const e of j.elements||[]){const t=e.tags||{};
+  if(e.type==='node'){pois.push({id:e.id,name:t.name,...pj(e.lat,e.lon)});continue}
+  if(!e.geometry)continue;const g=e.geometry.map(p=>pj(p.lat,p.lon));
+  if(t.building)Bd.push([g,e.id]);
+  else if(t.highway)Rd.push([g,t.highway]);
+  else if(t.waterway)W.push([g,1]);
+  else if(t.railway)Rl.push(g);
+  else if(t.natural==='water')W.push([g,0]);
+  else A.push(g);
+ }
+ const path=(g,close)=>{c.beginPath();g.forEach((p,k)=>k?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));if(close)c.closePath()};
+ c.lineJoin=c.lineCap='round';
+ for(const g of A){path(g,1);c.fillStyle='#0c2a30';c.fill();c.strokeStyle='rgba(92,255,200,.3)';c.lineWidth=1.5;c.stroke()}
+ for(const [g,line] of W){path(g,!line);if(line){c.strokeStyle='#0d2a66';c.lineWidth=10;c.stroke();c.strokeStyle='rgba(54,230,255,.5)';c.lineWidth=1.5;c.stroke()}else{c.fillStyle='#0b1d4d';c.fill();c.strokeStyle='rgba(54,230,255,.55)';c.lineWidth=2;c.stroke()}}
+ for(const g of Rl){path(g);c.strokeStyle='#3a2a66';c.lineWidth=4;c.stroke();c.setLineDash([3,6]);c.strokeStyle='#b78bff';c.lineWidth=1.5;c.stroke();c.setLineDash([])}
+ const RW={motorway:16,trunk:14,primary:12,secondary:11,tertiary:10,residential:8,unclassified:8,living_street:7,pedestrian:7,service:5,track:4};
+ const big=x=>['motorway','trunk','primary','secondary'].includes(x);
+ const order=Rd.map(r=>[r[0],r[1],RW[r[1]]||3]).sort((a,b)=>a[2]-b[2]);
+ for(const [g,,wd] of order){path(g);c.strokeStyle='#05030c';c.lineWidth=wd+4;c.stroke()}
+ for(const [g,k,wd] of order){path(g);if(wd<=3){c.setLineDash([4,5]);c.strokeStyle='rgba(169,159,201,.5)';c.lineWidth=2;c.stroke();c.setLineDash([]);continue}
+  c.strokeStyle='#2b1d5c';c.lineWidth=wd;c.stroke();c.strokeStyle=big(k)?'rgba(255,79,163,.55)':'rgba(54,230,255,.28)';c.lineWidth=big(k)?2:1.2;c.stroke()}
+ for(const [g,id] of Bd){path(g,1);c.fillStyle='#251852';c.fill();c.strokeStyle=NEON[id%NEON.length];c.globalAlpha=.5;c.lineWidth=1.2;c.stroke();c.globalAlpha=1}
+ c.setTransform(1,0,0,1,0,0);c.font='12px sans-serif';c.fillStyle='rgba(241,236,255,.55)';c.textAlign='right';c.fillText('© OpenStreetMap',cv.width-8,cv.height-8);
+ const keep=[];for(const p of pois)if(!keep.some(q=>dist(q.x,q.y,p.x,p.y)<120))keep.push(p);
+ return{cv,x0,y0,size,cx:C.x,cy:C.y,pois:keep};
+}
 $('#startGps').onclick=()=>{
  const b=$('#startGps');
  if(!navigator.geolocation){gpsFail('Ton navigateur ne donne pas accès au GPS.');return}
