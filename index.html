@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Néonova</title>
-<meta name="claude:search" content="Néonova est un jeu de capture de créatures géolocalisé, avec un mode GPS réel et un mode simulé, dans l'esprit des jeux de chasse géolocalisés. Le joueur pilote un drone dans une ville futuriste aux néons, approche des Nexoïdes et les capture en lançant des capsules au bon moment, puis complète son Codex. Des relais roses donnent des capsules et de l'expérience, des arènes proposent des raids contre des boss, et la carte peut tourner au doigt ou suivre la boussole, et s'incliner en vue 3D pour voir plus loin. En mode GPS, la carte reprend les vraies rues du quartier depuis OpenStreetMap. Un inventaire liste chaque Nexoïde capturé avec sa rareté en pourcentage, et les Nexoïdes partent en expédition depuis les relais pour rapporter des objets. Musique synthwave générée. Les raids se jouent dans une arène en 3D où les créatures s'animent. Le joueur incarne un explorateur en combinaison néon, ou prend sa photo ou un Nexoïde comme avatar sur la carte.">
+<meta name="claude:search" content="Néonova est un jeu de capture de créatures géolocalisé, avec un mode GPS réel et un mode simulé, dans l'esprit des jeux de chasse géolocalisés. Le joueur pilote un drone dans une ville futuriste aux néons, approche des Nexoïdes et les capture en lançant des capsules au bon moment, puis complète son Codex. Des relais roses donnent des capsules et de l'expérience, des arènes proposent des raids contre des boss, et la carte peut tourner au doigt ou suivre la boussole, et s'incliner en vue 3D pour voir plus loin. En mode GPS, la carte reprend les vraies rues du quartier depuis OpenStreetMap. Un inventaire liste chaque Nexoïde capturé avec sa rareté en pourcentage, et les Nexoïdes partent en expédition depuis les relais pour rapporter des objets. Un drone assistant activable collecte les relais proches et tente de capturer les Nexoïdes automatiquement. Musique synthwave générée. Les raids se jouent dans une arène en 3D où les créatures s'animent. Le joueur incarne un explorateur en combinaison néon, ou prend sa photo ou un Nexoïde comme avatar sur la carte.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Exo+2:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -41,6 +41,10 @@ button:focus-visible{outline:2px solid var(--ac);outline-offset:3px}
 .dock button{pointer-events:auto}
 .dock{pointer-events:none;position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:center;align-items:flex-end;gap:14px;padding:0 14px calc(env(safe-area-inset-bottom) + 14px)}
 #codexBtn{width:72px;height:72px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff8ccc,var(--pk) 45%,#7a1550);box-shadow:0 0 0 3px #fff3,0 0 24px #ff4fa399;display:grid;place-content:center;font-family:Orbitron;font-size:12px;line-height:1.2}
+#droneBtn{position:absolute;left:10px;top:calc(env(safe-area-inset-top) + 118px);width:56px;min-height:48px;border-radius:14px;background:var(--panel);border:2px solid var(--line);font-family:Orbitron;font-size:10px;line-height:1.25;display:grid;place-content:center;padding:4px 0}
+#droneBtn small{font-family:'Exo 2';font-size:10px;color:var(--dim)}
+#droneBtn.on{border-color:var(--ac);color:var(--ac);box-shadow:0 0 14px #c6ff3a88}
+#droneBtn.on small{color:var(--ac)}
 #musBtn{position:absolute;left:14px;top:calc(env(safe-area-inset-top) + 66px);width:44px;height:44px;border-radius:50%;background:var(--panel);border:2px solid var(--line);font-size:20px;color:var(--cy);padding:0}
 #musBtn.off{color:var(--dim);text-decoration:line-through;opacity:.6}
 #avaBtn{position:absolute;left:14px;bottom:calc(env(safe-area-inset-bottom) + 14px);width:56px;height:56px;border-radius:50%;background:var(--panel);border:2px solid var(--cy);box-shadow:0 0 14px #36e6ff66;padding:0;overflow:hidden}
@@ -72,6 +76,7 @@ button:focus-visible{outline:2px solid var(--ac);outline-offset:3px}
 </header>
 <div id="near" aria-label="Nexoïdes à proximité"></div>
 <p class="hint" id="hint">Touche la carte pour te déplacer. Bouton 3D pour voir plus loin devant.</p>
+<button id="droneBtn" aria-pressed="false" aria-label="Drone assistant">DRONE<small id="droneSt">off</small></button>
 <button id="musBtn" aria-label="Couper la musique">♪</button>
 <button id="avaBtn" aria-label="Changer d'avatar"><canvas id="avaMini"></canvas></button>
 <button id="invBtn" aria-label="Inventaire">SAC<small id="invN">0</small></button>
@@ -566,10 +571,45 @@ function drawMap(t){
   if(s.rar>=2){s2.strokeStyle=RAR[s.rar].col;s2.globalAlpha=.5+.4*Math.sin(t*4);s2.lineWidth=2;s2.beginPath();s2.ellipse(0,20,24,8,0,0,7);s2.stroke();s2.globalAlpha=1}
   drawCreature(s2,s,0,-4,inR?17:15,t,false)}]));
  items.push([[W/2,V.PY,1],()=>drawPlayer(s2,t,0,0)]);
+ if(S.drone){const dp=SC(DR.x,DR.y);items.push([dp,()=>drawDrone(s2,t)]);DR.scr=dp}
+ if(S.drone&&DR.st==='work'&&DR.tg&&DR.scr){const tp=SC(DR.tg.x,DR.tg.y),dp=DR.scr,kk=Math.min(1.35,dp[2]);items.push([[tp[0],tp[1]+.01,tp[2]],()=>{}]);
+  DR.beam=[dp[0],dp[1]-34*kk,tp[0],tp[1]-(DR.tg.k==='mon'?8:14)*Math.min(1.35,tp[2])]}else DR.beam=null;
  items.sort((a,b)=>a[0][1]-b[0][1]).forEach(([p,fn])=>{if(!vis(p))return;s2.save();s2.translate(p[0],p[1]);const k=Math.min(1.35,p[2]);s2.scale(k,k);fn();s2.restore()});
+ if(DR.beam){const [x1,y1,x2,y2]=DR.beam,u=(t-DR.t0)/1.1,col=DR.tg.k==='mon'?'#c6ff3a':'#ff4fa3';s2.strokeStyle=col;s2.globalAlpha=.5+.4*Math.sin(t*20);s2.lineWidth=6;s2.beginPath();s2.moveTo(x1,y1);s2.lineTo(x2,y2);s2.stroke();s2.globalAlpha=1;
+  if(DR.tg.k==='mon'){const cx=x1+(x2-x1)*Math.min(1,u*2),cy=y1+(y2-y1)*Math.min(1,u*2);s2.save();s2.translate(cx,cy);s2.scale(.5,.5);drawCapsule(s2,0,0,16,u*12,12);s2.restore()}}
+ if(DR.fx&&t-DR.fx.t<.8){const p=SC(DR.fx.x,DR.fx.y),u=(t-DR.fx.t)/.8;s2.strokeStyle=DR.fx.ok?'#c6ff3a':'#ff3b5c';s2.globalAlpha=1-u;s2.lineWidth=3;s2.beginPath();s2.arc(p[0],p[1]-8,10+u*40,0,7);s2.stroke();s2.globalAlpha=1}
  if(V.a>.02){const k=V.a/.79,g=s2.createLinearGradient(0,0,0,H*.5);g.addColorStop(0,'rgba(18,10,36,'+(.97*k)+')');g.addColorStop(.35,'rgba(18,10,36,'+(.55*k)+')');g.addColorStop(1,'rgba(18,10,36,0)');s2.fillStyle=g;s2.fillRect(0,0,W,H*.5)}
  const g=s2.createRadialGradient(W/2,V.PY,Math.min(W,H)*.35,W/2,V.PY,Math.max(W,H)*.75);g.addColorStop(0,'rgba(18,10,36,0)');g.addColorStop(1,'rgba(18,10,36,.85)');s2.fillStyle=g;s2.fillRect(0,0,W,H);
 }
+
+/* ---------- Drone assistant : collecte les relais et capture automatiquement ---------- */
+const DR={x:P.x,y:P.y,st:'idle',tg:null,t0:0,next:0,lastMsg:0,noCap:0};
+const droneR=()=>S.beta?520:RANGE*1.8;
+function droneUI(){const b=$('#droneBtn');b.classList.toggle('on',!!S.drone);b.setAttribute('aria-pressed',S.drone?'true':'false');$('#droneSt').textContent=S.drone?({idle:'patrouille',go:'en route',work:DR.tg&&DR.tg.k==='mon'?'capture…':'collecte…'}[DR.st]||''):'off'}
+$('#droneBtn').onclick=()=>{S.drone=!S.drone;save();DR.x=P.x;DR.y=P.y;DR.st='idle';DR.tg=null;DR.next=now()+1;droneUI();toast(S.drone?'Drone activé : il collecte les relais et tente de capturer les Nexoïdes autour de toi':'Drone désactivé')};
+function droneFind(t){const R=droneR(),tn=Date.now();
+ for(const {r} of LAST.rels){if((S.rel[r.key]||0)>tn)continue;if(dist(P.x,P.y,r.x,r.y)<R)return{k:'rel',x:r.x,y:r.y,r}}
+ if(S.caps<=0){if(t>DR.noCap){DR.noCap=t+30;toast('Drone : plus de capsules pour capturer')}return null}
+ let best=null,bd=R;for(const w of wild){if(cap&&cap.w===w)continue;const d=dist(P.x,P.y,w.x,w.y);if(d<bd){bd=d;best=w}}
+ return best?{k:'mon',x:best.x,y:best.y,w:best}:null}
+function droneResolve(){const g=DR.tg;if(!g)return;
+ if(g.k==='rel'){useRel(g.r.key,0,'Drone · '+g.r.name);return}
+ const w=g.w;if(!wild.includes(w)||S.caps<=0)return;const s=SP[w.sp];S.caps--;
+ const q=.25+Math.random()*.35,p=Math.min(.9,RAR[s.rar].rate*(1+q*1.7)*.85);
+ if(Math.random()<p){const first=!S.caught[s.id];S.caught[s.id]=(S.caught[s.id]||0)+1;S.total++;const rq=rollQ(false);S.mons.push({u:++S.uid,sp:s.id,q:rq,t:Date.now()});
+  wild=wild.filter(x=>x!==w);sfx('catch');DR.fx={ok:1,t:now(),x:w.x,y:w.y};toast('Drone : '+s.name+' capturé ! Rareté '+rq+' %'+(first?' · nouvelle espèce':''));gainXP(Math.round(RAR[s.rar].xp*.8*(first?2:1)))}
+ else{const fled=Math.random()<.45;if(fled)wild=wild.filter(x=>x!==w);sfx('fail');DR.fx={ok:0,t:now(),x:w.x,y:w.y};toast('Drone : '+s.name+(fled?' s\'est enfui':' s\'est échappé de la capsule'));hud();save()}}
+function droneStep(t,dt){if(!S.drone)return;const hx=P.x+Math.cos(t*.9)*48,hy=P.y+Math.sin(t*.9)*48;
+ const mv=(x,y,sp)=>{const dx=x-DR.x,dy=y-DR.y,d=Math.hypot(dx,dy);if(d>1){const m=Math.min(d,sp*dt);DR.x+=dx/d*m;DR.y+=dy/d*m}return d};
+ if(dist(DR.x,DR.y,P.x,P.y)>1400){DR.x=P.x;DR.y=P.y;DR.st='idle';DR.tg=null}
+ if(DR.st==='idle'){mv(hx,hy,300);if(t>DR.next){DR.next=t+1.5;const g=droneFind(t);if(g){DR.tg=g;DR.st='go';droneUI()}}}
+ else if(DR.st==='go'){const g=DR.tg;if(g.k==='mon'&&!wild.includes(g.w)){DR.st='idle';DR.tg=null;droneUI();return}if(g.k==='mon'){g.x=g.w.x;g.y=g.w.y}
+  if(mv(g.x,g.y-30,340)<8){DR.st='work';DR.t0=t;droneUI()}}
+ else if(DR.st==='work'){if(t-DR.t0>1.1){droneResolve();DR.st='idle';DR.tg=null;DR.next=t+2.2;droneUI()}}}
+function drawDrone(c,t,k){c.save();c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.ellipse(0,0,12,4,0,0,7);c.fill();c.translate(0,-34+Math.sin(t*5)*3);
+ for(const [dx,dy] of [[-11,-7],[11,-7],[-11,7],[11,7]]){c.strokeStyle='#c6ff3a';c.lineWidth=2;c.beginPath();c.moveTo(0,0);c.lineTo(dx,dy);c.stroke();c.fillStyle='rgba(198,255,58,.35)';c.beginPath();c.ellipse(dx,dy,7,2.5*Math.abs(Math.sin(t*30)),0,0,7);c.fill()}
+ c.fillStyle='#1d1238';c.strokeStyle='#c6ff3a';c.lineWidth=2;c.beginPath();c.arc(0,0,8,0,7);c.fill();c.stroke();c.fillStyle=DR.st==='work'?'#ff4fa3':'#c6ff3a';c.shadowColor=c.fillStyle;c.shadowBlur=10;c.beginPath();c.arc(0,1,3,0,7);c.fill();c.shadowBlur=0;c.restore()}
+droneUI();
 
 /* ---------- HUD ---------- */
 function hud(){
@@ -1370,6 +1410,7 @@ function step(){
     else if(g&&g.arena&&dist(P.x,P.y,g.arena.x,g.arena.y)<RG()*.7){P.tx=null;P.goal=null;openArena(g.arena)}
     else if(g&&!g.rel&&!g.arena&&wild.includes(g)&&dist(P.x,P.y,g.x,g.y)<RG()*.8){openCap(g)}}
    {const mv=dist(P.x,P.y,P.lx??P.x,P.ly??P.y)/Math.max(dt,.001);P.lx=P.x;P.ly=P.y;P.wk=mv>6?t:P.wk||0;P.walk=t-P.wk<.25;if(mv>6){const sx=Math.cos(P.ang+ROT);if(Math.abs(sx)>.15)P.face=sx>0?1:-1}}
+   droneStep(t,dt);
    if(t>spawnT){spawnT=t+.6;wild=wild.filter(w=>w.exp>t&&dist(P.x,P.y,w.x,w.y)<1000);if(wild.length<20)spawn()}
    if(t>nearT){nearT=t+.7;near()}
    if(t>saveT){saveT=t+5;if(!gps){S.x=P.x;S.y=P.y}save()}
