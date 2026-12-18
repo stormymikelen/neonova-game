@@ -758,9 +758,9 @@ function sendExp(m,R){
  if(busy(m.u)){toast(SP[m.sp].name+' est déjà en expédition');return false}
  if(S.exp.length>=3){toast('3 expéditions maximum en même temps');return false}
  if(S.exp.some(e=>e.key===R.key)){toast('Un Nexoïde explore déjà ce relais');return false}
- const dur=Math.round((5-m.q/100*2.5)*60000),st=Date.now();S.exp.push({u:m.u,key:R.key,name:R.name,x:R.x,y:R.y,sx:P.x,sy:P.y,st,end:st+dur,dur});save();$('#relS').hidden=true;RS=null;$('#inv').hidden=true;$('#mon').hidden=true;curMon=null;near();
+ const dur=Math.round((5-m.q/100*2.5)*60000),st=Date.now();S.exp.push({u:m.u,key:R.key,name:R.name,x:R.x,y:R.y,sx:P.x,sy:P.y,st,end:st+dur,dur});save();$('#relS').hidden=true;RS=null;near();if(!$('#inv').hidden)renderInv();
  toast(SP[m.sp].name+' part explorer '+R.name+' · retour dans '+ago(dur));return true}
-function nearestRel(){let b=null;const add=(key,name,x,y)=>{const d=dist(P.x,P.y,x,y);if(!b||d<b.d)b={key,name,x,y,d}};
+function nearestRel(free){let b=null;const add=(key,name,x,y)=>{if(free&&S.exp.some(e=>e.key===key))return;const d=dist(P.x,P.y,x,y);if(!b||d<b.d)b={key,name,x,y,d}};
  if(gps&&REAL){for(const p of REAL.pois)if(!p.arena)add('o'+p.id,p.name,p.x,p.y)}
  else{const ci=Math.round(P.x/CELL),cj=Math.round(P.y/CELL);for(let i=ci-4;i<=ci+4;i++)for(let j=cj-4;j<=cj+4;j++)if(isRel(i,j))add(i+','+j,relName(i,j),i*CELL,j*CELL)}
  return b}
@@ -773,7 +773,7 @@ function renderRel(){if(!RS)return;const R=RS,t=Date.now(),cd=(S.rel[R.key]||0)-
  $('#relInfo').textContent=cd>0?'Relais en recharge, prochaines capsules dans '+ago(cd)+'.':'Relais prêt : récupère 3 à 5 capsules et 50 XP.';
  const g=$('#relGet');g.disabled=cd>0;g.textContent=cd>0?'EN RECHARGE':'RÉCUPÉRER DES CAPSULES';
  const L=S.mons.filter(m=>!busy(m.u)).sort((a,b)=>b.q-a.q).slice(0,40);
- if(ex){const m=S.mons.find(m=>m.u===ex.u);$('#relExpTxt').textContent=(m?SP[m.sp].name:'Un Nexoïde')+' explore ce relais · retour dans '+ago(ex.end-t)+'.';$('#relMons').innerHTML=''}
+ if(ex){const m=S.mons.find(m=>m.u===ex.u);$('#relExpTxt').textContent=(m?SP[m.sp].name:'Un Nexoïde')+' explore déjà ce relais · retour dans '+ago(ex.end-t)+'. Une seule expédition par relais : envoie les autres ailleurs ('+S.exp.length+'/3 en cours).';$('#relMons').innerHTML=''}
  else if(S.exp.length>=3){$('#relExpTxt').textContent='Expéditions : 3 en cours, c\'est le maximum. Attends un retour.';$('#relMons').innerHTML=''}
  else if(!L.length){$('#relExpTxt').textContent='Capture un Nexoïde pour l\'envoyer en expédition ici.';$('#relMons').innerHTML=''}
  else{$('#relExpTxt').textContent='Envoie un Nexoïde en expédition (2 min 30 à 5 min) : il rapporte des objets. Plus il est rare, plus il revient vite avec un meilleur butin.';
@@ -823,11 +823,13 @@ function openMon(u){const m=S.mons.find(m=>m.u===u);if(!m){$('#mon').hidden=true
  const d=new Date(m.t);
  $('#mInfo').innerHTML=`<dt>Capturé le</dt><dd>${d.toLocaleDateString('fr-FR')} à ${d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</dd><dt>Puissance de raid</dt><dd>${power(m)}</dd><dt>Avantage contre</dt><dd>${ADV[s.type]}</dd><dt>Statut</dt><dd>${e?'En expédition à '+e.name+' · retour dans '+ago(e.end-t):'Disponible'}</dd>`;
  $('#mDesc').textContent=s.d;
- const x=$('#mExp');x.disabled=!!e;x.textContent=e?'EN EXPÉDITION':'ENVOYER EN EXPÉDITION';
+ const x=$('#mExp');x.disabled=!!e;x.textContent=e?'EXPÉDITION EN COURS':'ENVOYER EN EXPÉDITION';
  const r=$('#mRel');r.disabled=!!e;r.textContent='Relâcher';
 }
-$('#mExp').onclick=()=>{const m=curMon;if(!m)return;const R=nearestRel();
- if(!R||R.d>=RG()){toast('Approche-toi d\'un relais rose pour l\'envoyer'+(R?' · le plus proche est à '+Math.round(R.d/M)+' m':''));return}
+$('#mExp').onclick=()=>{const m=curMon;if(!m||busy(m.u))return;
+ if(S.exp.length>=3){toast('3 expéditions maximum en même temps');return}
+ const R=nearestRel(true);
+ if(!R||R.d>=RG()){const any=nearestRel(false);toast(any&&any.d<RG()?'Ce relais est déjà exploré · une seule expédition par relais, approche-toi d\'un autre':'Approche-toi d\'un relais rose libre pour l\'envoyer'+(R?' · le plus proche est à '+Math.round(R.d/M)+' m':''));return}
  if(sendExp(m,R))openMon(m.u)};
 $('#mRel').onclick=()=>{const m=curMon;if(!m||busy(m.u))return;
  if(!relArm){relArm=1;$('#mRel').textContent='Touche encore pour confirmer';return}
