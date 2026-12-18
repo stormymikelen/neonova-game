@@ -59,7 +59,7 @@ button:focus-visible{outline:2px solid var(--ac);outline-offset:3px}
 <div id="toast" role="status"></div>
 <div id="gpsChip" hidden>GPS</div>
 <button id="compass" aria-label="Orientation de la carte"><svg viewBox="0 0 40 40" width="34" height="34"><g id="needle"><path d="M20 4l6 16H14z" fill="#ff4fa3"/><path d="M20 36l-6-16h12z" fill="#a99fc9"/></g></svg></button>
-<a id="osm" hidden href="https://www.openstreetmap.org/copyright" style="position:absolute;right:14px;top:calc(env(safe-area-inset-top) + 96px);font-size:11px;color:#a99fc9;text-decoration:none;background:#120a24aa;padding:1px 6px;border-radius:6px">© OpenStreetMap · CARTO</a>
+<a id="osm" hidden href="https://www.openstreetmap.org/copyright" style="position:absolute;right:14px;top:calc(env(safe-area-inset-top) + 96px);font-size:11px;color:#a99fc9;text-decoration:none;background:#120a24aa;padding:1px 6px;border-radius:6px">© contributeurs OpenStreetMap</a>
 
 <style>
 .ov{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg)}
@@ -341,17 +341,19 @@ function drawPlayer(c,t,sx,sy){
  c.restore();
 }
 const mapCv=$('#map');
-const TZ=17,TC=new Map();let tLoad=0;
+const TZ=18,TC=new Map();let tLoad=0;
 const lon2t=lo=>(lo+180)/360*2**TZ,lat2t=la=>{const r=la*Math.PI/180;return(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*2**TZ};
 const t2lon=x=>x/2**TZ*360-180,t2lat=y=>{const n=Math.PI-2*Math.PI*y/2**TZ;return 180/Math.PI*Math.atan(.5*(Math.exp(n)-Math.exp(-n)))};
 function drawTiles(c,ox,oy,ww){
  const k=111320*cosL*M,x0=Math.floor(lon2t(ox/k)),x1=Math.floor(lon2t((ox+ww)/k)),y0=Math.floor(lat2t(-oy/(110540*M))),y1=Math.floor(lat2t(-(oy+ww)/(110540*M)));
  if(TC.size>400)TC.clear();
  for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){const key=x+'/'+y;let im=TC.get(key);
-  if(!im){if(tLoad>=8)continue;im=new Image();tLoad++;im.onload=im.onerror=()=>{tLoad--};im.src='https://'+'abcd'[((x+y)%4+4)%4]+'.basemaps.cartocdn.com/dark_all/'+TZ+'/'+x+'/'+y+'@2x.png';TC.set(key,im)}
+  if(!im){if(tLoad>=8)continue;im=new Image();tLoad++;im.onload=im.onerror=()=>{tLoad--};im.src='https://tile.openstreetmap.org/'+TZ+'/'+x+'/'+y+'.png';TC.set(key,im)}
   if(im.complete&&im.naturalWidth){const a=pj(t2lat(y),t2lon(x)),b=pj(t2lat(y+1),t2lon(x+1));c.drawImage(im,a.x,a.y,b.x-a.x+.6,b.y-a.y+.6)}}
- c.save();c.globalCompositeOperation='color';c.fillStyle='#8a4dff';c.fillRect(ox,oy,ww,ww);
- c.globalCompositeOperation='screen';c.fillStyle='rgba(30,12,60,.55)';c.fillRect(ox,oy,ww,ww);c.restore();
+ // inversion (fond clair -> sombre) puis teinte néon
+ c.save();c.globalCompositeOperation='difference';c.fillStyle='#fff';c.fillRect(ox,oy,ww,ww);
+ c.globalCompositeOperation='color';c.fillStyle='#7d3cff';c.fillRect(ox,oy,ww,ww);
+ c.globalCompositeOperation='multiply';c.fillStyle='#b9a4ff';c.fillRect(ox,oy,ww,ww);c.restore();
 }
 const SLOT=1800000,ADV={Plasma:'Cyber',Cyber:'Chrome',Chrome:'Quantique',Quantique:'Plasma'};
 function raidInfo(key,seed,x,y,name){const now2=Date.now(),slot=Math.floor(now2/SLOT),r=h(seed,slot,13),r2=h(seed,slot,14);
@@ -632,7 +634,7 @@ async function loadReal(la,lo){
  const dLa=HALF/110540,dLo=HALF/(111320*cosL),b=[la-dLa,lo-dLo,la+dLa,lo+dLo].map(v=>v.toFixed(6)).join(',');
  const q=`[out:json][timeout:25];(way["highway"](${b});way["building"](${b});way["leisure"~"park|garden|pitch|playground"](${b});way["landuse"~"grass|forest|recreation_ground|meadow|cemetery"](${b});way["natural"~"water|wood|scrub"](${b});way["waterway"](${b});way["railway"="rail"](${b});node["amenity"~"cafe|restaurant|bar|pharmacy|library|townhall|cinema|theatre|fountain|place_of_worship|post_office|fast_food|school|arts_centre"]["name"](${b});node["tourism"]["name"](${b});node["historic"]["name"](${b}););out geom;`;
  for(const u of['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://overpass.kumi.systems/api/interpreter']){
-  try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),20000);const r=await fetch(u,{signal:ac.signal,method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q)});
+  try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),20000);const r=await fetch(u+'?data='+encodeURIComponent(q),{signal:ac.signal});
    if(!r.ok)throw 0;const j=await r.json();clearTimeout(tm);const first=!REAL;REAL=buildReal(j,la,lo);$('#osm').hidden=false;loading=false;if(first)toast('Carte détaillée de ton quartier chargée');return}catch(e){}
  }
  loading=false;failT=now()+45;
