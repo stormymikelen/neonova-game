@@ -815,10 +815,11 @@ function drawRaidHud(t){const {c,w,h:H}=fit($('#raidCv'));c.clearRect(0,0,w,H);c
  c.fillStyle='#ffffff1c';c.fillRect(bx,by,bw,12);c.fillStyle=col;c.fillRect(bx,by,bw*RD.hp/RD.max,12);
  c.fillStyle='#f1ecff';c.font='600 13px "Exo 2",sans-serif';c.textAlign='left';c.fillText('Boss '+RD.hp+' / '+RD.max,bx,by-7);
  c.textAlign='right';if(RD.ph==='fight')c.fillText(Math.max(0,Math.ceil(RD.end-t))+' s',bx+bw,by-7);
+ if(RD.ph==='fight'&&RD.buff&&RD.buff.until>t){c.fillStyle='#ffd23a';c.font='800 12px Orbitron,sans-serif';c.textAlign='left';c.fillText('+'+RD.buff.pct+' % DÉGÂTS · '+Math.ceil(RD.buff.until-t)+' s',bx,by+24)}
  if(RD.ph==='fight'&&RD.stun>t){c.fillStyle='#c6ff3a';c.font='800 16px Orbitron,sans-serif';c.textAlign='center';c.fillText('BOSS ÉTOURDI · '+Math.ceil(RD.stun-t)+' s',w/2,by+40)}
  if(RD.ph==='fight'&&RD.warn){c.fillStyle='#ff3b5c';c.font='800 17px Orbitron,sans-serif';c.textAlign='center';c.fillText('IL CHARGE '+(RD.tg?RD.tg.s.name.toUpperCase():'')+' !',w/2,by+40)}
  RD.cards=[];RD.T.forEach(m=>{if(!m.obj)return;const p=scr3(m.obj.position.clone().add(new THREE.Vector3(0,-.75,0))),cw=Math.min(100,w*.27),ko=m.hp<=0,hurt=m.ouch&&t-m.ouch<.3;
-  c.fillStyle=(m.sk||0)>=100&&!ko?'rgba(80,20,60,.8)':'rgba(12,6,25,.65)';rr(c,p[0]-cw/2,p[1],cw,(m.sk||0)>=100&&!S.autoRaid&&!ko?54:40,8);c.fill();RD.cards.push([p[0]-cw/2,p[1]-50,cw,104,m]);
+  c.fillStyle=(m.sk||0)>=100&&!ko?'rgba(80,20,60,.8)':'rgba(12,6,25,.65)';rr(c,p[0]-cw/2,p[1],cw,!S.autoRaid&&!ko&&(ultReady(m)||baseReady(m))?56:44,8);c.fill();RD.cards.push([p[0]-cw/2,p[1]-50,cw,108,m]);
   c.fillStyle=ko?'#ff3b5c':m.adv?'#c6ff3a':'#d9d2f5';c.font='600 12px "Exo 2",sans-serif';c.textAlign='center';c.fillText(ko?m.s.name+' K.O.':m.s.name+(m.adv?' ▲':''),p[0],p[1]+13);
   c.fillStyle='#ffffff1c';c.fillRect(p[0]-cw/2+8,p[1]+19,cw-16,6);c.fillStyle=hurt?'#ff3b5c':m.hp>40?'#36e6ff':'#ffd23a';c.fillRect(p[0]-cw/2+8,p[1]+19,(cw-16)*m.hp/100,6);drawSkillBar(c,m,p[0]-cw/2+8,p[1]+29,cw-16,t)});
  if(RD.ph==='count'){const e=t-RD.t0,k=3-Math.floor(e/1.2),u=(e%1.2)/1.2;c.globalAlpha=1-u*.6;c.fillStyle=k>0?'#36e6ff':'#ff4fa3';c.font='800 '+Math.round(90-u*20)+'px Orbitron,sans-serif';c.textAlign='center';c.textBaseline='middle';c.shadowColor=c.fillStyle;c.shadowBlur=24;c.fillText(k>0?String(k):'COMBAT !',w/2,H*.42);c.shadowBlur=0;c.textBaseline='alphabetic';c.globalAlpha=1}
@@ -845,7 +846,7 @@ function drawArPrev(t){if(!AS)return;const {c,w,h:H}=fit($('#arCv'));c.clearRect
 $('#arGo').onclick=()=>{if(!AS)return;const A=AS;$('#arS').hidden=true;AS=null;startRaid(A)};
 $('#arClose').onclick=()=>{$('#arS').hidden=true;AS=null};
 function startRaid(A){const T=team(A.sp).map(m=>Object.assign(m,{hp:100}));if(!T.length||A.done)return;
- RD={A,T,ph:'count',t0:now(),hp:BHP[A.st],max:BHP[A.st],fl:[],hit:-9,sh:0,shCd:0,warn:0,boost:!!S.boostOn,cards:[]};RD.T.forEach(m=>{m.sk=20+Math.random()*25;m.nextA=0});
+ RD={A,T,ph:'count',t0:now(),hp:BHP[A.st],max:BHP[A.st],fl:[],hit:-9,sh:0,shCd:0,warn:0,boost:!!S.boostOn,cards:[]};RD.q=[];RD.dots=[];RD.T.forEach(m=>{m.sk=15+Math.random()*20;m.nextA=0;m.bcd=now()+5+Math.random()*3});
  if(S.boostOn){S.boostOn=false;save()}
  $('#raid').hidden=false;music('raid');raidUI();
  if(window.THREE)setupRaid3D();else loadThree().then(ok=>{if(ok&&RD&&!RD.three)setupRaid3D()})}
@@ -857,7 +858,7 @@ function raidUI(){const A=RD.A,go=$('#rGo'),f=RD.ph==='fight';
  $('#rShield').hidden=!f;$('#rAuto').hidden=!(f||RD.ph==='count');go.hidden=f||RD.ph==='count';$('#rBack').hidden=RD.ph==='win';
  let m='';
  if(RD.ph==='count')m='Prépare-toi… Tape sur le boss pour attaquer.';
- else if(f)m=(S.autoRaid?'Combat auto : tes Nexoïdes attaquent seuls et lancent leur compétence quand leur jauge rose est pleine.':'Tape sur le boss · touche un Nexoïde quand sa jauge rose est pleine pour sa compétence · BOUCLIER quand il charge.')+(RD.boost?' Booster : +30 % de dégâts.':'');
+ else if(f)m=(S.autoRaid?'Combat auto : tes Nexoïdes attaquent seuls et lancent leur compétence (jauge cyan) et leur ultime (jauge rose) dès qu\'elles sont prêtes.':'Tape sur le boss · touche un Nexoïde quand sa jauge est prête (cyan = compétence, rose = ultime) · BOUCLIER quand il charge.')+(RD.boost?' Booster : +30 % de dégâts.':'');
  else if(RD.ph==='win'){m='Boss vaincu ! +'+(200*A.st)+' XP · '+RD.tries+' essais pour le capturer.';go.textContent='CAPTURER'}
  else{m=RD.why;go.textContent='RETOUR'}
  $('#rMsg').textContent=m;autoUI()}
@@ -868,36 +869,79 @@ $('#rGo').onclick=()=>{if(!RD)return;const A=RD.A;
 $('#rShield').onclick=()=>{if(!RD||RD.ph!=='fight')return;const t=now();if(t<RD.shCd)return;RD.sh=t+.7;RD.shCd=t+1.4};
 const alive=()=>RD.T.filter(m=>m.hp>0);
 const baseDmg=()=>alive().reduce((a,m)=>a+m.pw*(m.adv?1.5:1),0)/1.5*(RD.boost?1.3:1);
-const SKILL={Plasma:{n:'Surcharge',d:'gros rayon de plasma (×8 dégâts)'},Cyber:{n:'Piratage',d:'dégâts ×4 et boss étourdi 3,5 s'},Chrome:{n:'Blindage',d:'soigne l\'équipe de 30 et bloque la prochaine attaque'},Quantique:{n:'Distorsion',d:'dégâts ×5 et annule la charge du boss'}};
-const mDmg=m=>m.pw*(m.adv?1.5:1)/1.5*(RD.boost?1.3:1);
+/* compétences : une de base (recharge) et une ultime (jauge) par espèce */
+const SK=[
+ {b:{n:'Étincelle',cd:6,dmg:2.5},u:{n:'Tempête électrique',hits:6,k:1.6,stun:1.5}},
+ {b:{n:'Pixel-tir',cd:6,hits:3,k:1},u:{n:'Écran bleu',dmg:4,stun:3}},
+ {b:{n:'Coup de clé',cd:8,dmg:2,guard:1},u:{n:'Chantier',dmg:3,heal:25,guard:1}},
+ {b:{n:'Bulle',cd:7,dmg:1.5,self:20},u:{n:'Double existence',hits:2,k:3,cancel:1}},
+ {b:{n:'Boulon',cd:5,dmg:2.2},u:{n:'Pluie de vis',hits:8,k:1.1}},
+ {b:{n:'Néon aveuglant',cd:8,dmg:2,cancel:1},u:{n:'Enseigne géante',dmg:9}},
+ {b:{n:'Bug',cd:6,dot:[1,4]},u:{n:'Glitch total',dmg:5,stun:2.5,dot:[1,4]}},
+ {b:{n:'Anneau spectral',cd:7,dmg:2,buff:[15,5]},u:{n:'Orage quantique',hits:5,k:2,cancel:1}},
+ {b:{n:'Morsure',cd:6,dmg:2.5,self:15},u:{n:'Dévoreur de métal',dmg:7,heal:20}},
+ {b:{n:'Flux de données',cd:6,hits:2,k:1.5},u:{n:'Chiffrement',dmg:5,stun:4}},
+ {b:{n:'Calcul final',cd:7,dmg:3,cancel:1},u:{n:'Fin de l\'univers',dmg:14}},
+ {b:{n:'Éruption',cd:7,dot:[1.5,4]},u:{n:'Supernova',dmg:11,heal:20}},
+ {b:{n:'Cube blindé',cd:8,guard:1,self:10},u:{n:'Forteresse',heal:35,guard:1,dmg:2}},
+ {b:{n:'Goutte de lumière',cd:7,heal:10,dmg:1},u:{n:'Lumière pure',dmg:6,heal:15}},
+ {b:{n:'Octet',cd:6,hits:8,k:.4},u:{n:'Débordement',dmg:4,buff:[30,6]}},
+ {b:{n:'Spin',cd:7,dmg:2,cancel:1},u:{n:'Intrication',hits:4,k:2.2,stun:2}},
+ {b:{n:'Turbo',cd:7,dmg:1.5,buff:[20,4]},u:{n:'Collision',dmg:9,stun:1.5}},
+ {b:{n:'Poussière d\'étoiles',cd:7,dot:[1.2,5]},u:{n:'Trou noir',dmg:8,cancel:1,stun:2}},
+ {b:{n:'Pulsation',cd:6,hits:3,k:1.1},u:{n:'Pulsar',hits:6,k:1.8,stun:1}},
+ {b:{n:'Retour arrière',cd:8,heal:15,cancel:1},u:{n:'Arrêt du temps',dmg:10,stun:5}}];
+const fr=v=>String(v).replace('.',',');
+function effTxt(e){const p=[];if(e.dmg)p.push('dégâts ×'+fr(e.dmg));if(e.hits)p.push(e.hits+' coups ×'+fr(e.k));if(e.dot)p.push('brûlure '+e.dot[1]+' × '+fr(e.dot[0]));
+ if(e.stun)p.push('étourdit '+fr(e.stun)+' s');if(e.cancel)p.push('annule la charge du boss');if(e.heal)p.push('soigne l\'équipe de '+e.heal);if(e.self)p.push('se soigne de '+e.self);
+ if(e.guard)p.push('bloque la prochaine attaque');if(e.buff)p.push('+'+e.buff[0]+' % de dégâts d\'équipe pendant '+e.buff[1]+' s');return p.join(', ')}
+const buffK=()=>RD&&RD.buff&&RD.buff.until>now()?1+RD.buff.pct/100:1;
+const mDmg=m=>m.pw*(m.adv?1.5:1)/1.5*(RD.boost?1.3:1)*buffK();
 function bossPt(){const w=$('#raidCv').clientWidth,H=$('#raidCv').clientHeight;return RD.three&&RD.bossScr?RD.bossScr:[w/2,H*.4]}
-function hitBoss(dm,txt,col,x,y){RD.hp=Math.max(0,RD.hp-dm);RD.hit=now();const b=bossPt();RD.fl.push({x:x??b[0]+(Math.random()-.5)*80,y:(y??b[1]-20)+(x==null?(Math.random()-.5)*30:0),txt,col,t:now()});if(RD.hp<=0&&RD.ph==='fight')raidEnd(true)}
+function hitBoss(dm,txt,col,x,y){if(!RD||RD.ph!=='fight')return;RD.hp=Math.max(0,RD.hp-dm);RD.hit=now();const b=bossPt();RD.fl.push({x:x??b[0]+(Math.random()-.5)*80,y:(y??b[1]-20)+(x==null?(Math.random()-.5)*30:0),txt,col,t:now()});if(RD.hp<=0)raidEnd(true)}
 function memberHit(m){if(!RD||RD.ph!=='fight'||m.hp<=0)return;const crit=Math.random()<.12,dm=Math.round(mDmg(m)*(.85+Math.random()*.3)*(crit?1.3:1));
- m.sk=Math.min(100,(m.sk||0)+5);if(RD.three)fxShot(m,crit);sfx('hit');hitBoss(dm,(crit?'Critique ! ':'')+'-'+dm,crit?'#ffd23a':'#fff')}
-function useSkill(m){if(!RD||RD.ph!=='fight'||m.hp<=0||(m.sk||0)<100)return;const t=now(),K=SKILL[m.s.type];m.sk=0;RD.big=t;sfx('spec');
- const b=bossPt();RD.fl.push({x:b[0],y:b[1]-70,txt:m.s.name+' · '+K.n+' !',col:m.s.c1,t});
- if(RD.three)fxSkill(m);
- if(m.s.type==='Plasma'){const dm=Math.round(mDmg(m)*8);hitBoss(dm,'-'+dm,'#ff4fa3')}
- else if(m.s.type==='Cyber'){const dm=Math.round(mDmg(m)*4);RD.stun=t+3.5;RD.warn=0;RD.nextAtk=Math.max(RD.nextAtk||0,t+3.5);hitBoss(dm,'-'+dm+' · étourdi','#c6ff3a')}
- else if(m.s.type==='Quantique'){const dm=Math.round(mDmg(m)*5);RD.warn=0;RD.nextAtk=Math.max(RD.nextAtk||0,t+2);hitBoss(dm,'-'+dm+' · charge annulée','#b78bff')}
- else{RD.T.forEach(x=>{if(x.hp>0)x.hp=Math.min(100,x.hp+30)});RD.guard=1;RD.fl.push({x:b[0],y:b[1]+150,txt:'Équipe soignée +30 · bouclier prêt',col:'#36e6ff',t})}
+ m.sk=Math.min(100,(m.sk||0)+4);if(RD.three)fxShot(m,crit);sfx('hit');hitBoss(dm,(crit?'Critique ! ':'')+'-'+dm,crit?'#ffd23a':'#fff')}
+const baseReady=m=>m.hp>0&&now()>=(m.bcd||0),ultReady=m=>m.hp>0&&(m.sk||0)>=100;
+function castSkill(m,ult){if(!RD||RD.ph!=='fight'||m.hp<=0)return;const t=now(),S2=SK[m.s.id],e=ult?S2.u:S2.b;
+ if(ult){if(!ultReady(m))return;m.sk=0;RD.big=t;sfx('spec')}else{if(!baseReady(m))return;m.bcd=t+e.cd;m.sk=Math.min(100,(m.sk||0)+8);sfx('coin')}
+ const b=bossPt(),md=mDmg(m);RD.fl.push({x:b[0],y:b[1]-(ult?80:60),txt:m.s.name+' · '+e.n+(ult?' !!':''),col:ult?'#ffd23a':m.s.c1,t});
+ if(RD.three)fxEff(m,e,ult);
+ if(e.dmg){const dm=Math.round(md*e.dmg);hitBoss(dm,'-'+dm,ult?'#ff4fa3':m.s.c1)}
+ if(e.hits)for(let i=0;i<e.hits;i++)RD.q.push({t:t+.12*(i+1),m,dm:Math.round(md*e.k*(.9+Math.random()*.2))});
+ if(e.dot)RD.dots.push({dm:Math.round(md*e.dot[0]),n:e.dot[1],next:t+.7,col:m.s.c1});
+ if(e.stun){RD.stun=Math.max(RD.stun||0,t+e.stun);RD.warn=0;RD.nextAtk=Math.max(RD.nextAtk||0,t+e.stun)}
+ if(e.cancel&&!e.stun){if(RD.warn)RD.fl.push({x:b[0],y:b[1]+40,txt:'Charge annulée',col:'#b78bff',t});RD.warn=0;RD.nextAtk=Math.max(RD.nextAtk||0,t+1.5)}
+ if(e.heal)RD.T.forEach(x=>{if(x.hp>0)x.hp=Math.min(100,x.hp+e.heal)});
+ if(e.self)m.hp=Math.min(100,m.hp+e.self);
+ if(e.guard)RD.guard=1;
+ if(e.buff)RD.buff={pct:e.buff[0],until:t+e.buff[1]};
+ if(e.heal||e.guard||e.self)RD.fl.push({x:b[0],y:b[1]+150,txt:(e.heal?'Équipe +'+e.heal:e.self?m.s.name+' +'+e.self:'')+(e.guard?(e.heal||e.self?' · ':'')+'bouclier prêt':''),col:'#36e6ff',t});
 }
-function fxSkill(m){if(!T3||!m.obj)return;const T=THREE,b=T3.boss.position.clone(),a=m.obj.position.clone().add(new T.Vector3(0,.4,0)),col=m.s.c1;
- if(m.s.type==='Chrome'){RD.T.forEach(x=>{if(x.obj&&x.hp>0)fxBurst(x.obj.position.clone().add(new T.Vector3(0,.5,0)),'#36e6ff',10)});const o=new T.Mesh(new T.TorusGeometry(1,.1,8,48),new T.MeshBasicMaterial({color:'#36e6ff',transparent:true}));o.rotation.x=Math.PI/2;o.position.set(0,.3,3.6);T3.sc.add(o);T3.fx.push({o,t0:now(),d:.7,up:u=>{o.scale.setScalar(1+u*4);o.material.opacity=1-u}});return}
- const o=new T.Mesh(new T.CylinderGeometry(.3,.3,a.distanceTo(b),16,1,true),new T.MeshBasicMaterial({color:col,transparent:true,opacity:.85,side:T.DoubleSide}));o.position.copy(a).lerp(b,.5);o.lookAt(b);o.rotateX(Math.PI/2);T3.sc.add(o);T3.shake=.55;
- T3.fx.push({o,t0:now(),d:.6,up:u=>{o.material.opacity=.85*(1-u);o.scale.x=o.scale.z=1+u*1.6},end:()=>fxBurst(b,col,24)});
- if(m.s.type==='Cyber'||m.s.type==='Quantique'){const r=new T.Mesh(new T.TorusGeometry(1.8,.07,8,48),new T.MeshBasicMaterial({color:m.s.type==='Cyber'?'#c6ff3a':'#b78bff',transparent:true}));r.position.copy(b);T3.sc.add(r);T3.fx.push({o:r,t0:now(),d:1.2,up:u=>{r.rotation.x=u*8;r.rotation.y=u*5;r.material.opacity=1-u}})}}
+function fxEff(m,e,ult){if(!T3||!m.obj)return;const T=THREE,b=T3.boss.position.clone(),a=m.obj.position.clone().add(new T.Vector3(0,.4,0)),col=m.s.c1;
+ if(e.heal||e.guard||e.self){RD.T.forEach(x=>{if(x.obj&&x.hp>0&&(e.heal||e.guard||x===m))fxBurst(x.obj.position.clone().add(new T.Vector3(0,.5,0)),'#36e6ff',ult?12:6)});
+  const o=new T.Mesh(new T.TorusGeometry(1,.1,8,48),new T.MeshBasicMaterial({color:'#36e6ff',transparent:true}));o.rotation.x=Math.PI/2;o.position.set(e.self&&!e.heal?m.obj.position.x:0,.3,e.self&&!e.heal?m.obj.position.z:3.6);T3.sc.add(o);T3.fx.push({o,t0:now(),d:.7,up:u=>{o.scale.setScalar(1+u*(e.self&&!e.heal?1.5:4));o.material.opacity=1-u}})}
+ if(e.dmg&&ult){const o=new T.Mesh(new T.CylinderGeometry(.35,.35,a.distanceTo(b),16,1,true),new T.MeshBasicMaterial({color:col,transparent:true,opacity:.85,side:T.DoubleSide}));o.position.copy(a).lerp(b,.5);o.lookAt(b);o.rotateX(Math.PI/2);T3.sc.add(o);T3.shake=.6;
+  T3.fx.push({o,t0:now(),d:.6,up:u=>{o.material.opacity=.85*(1-u);o.scale.x=o.scale.z=1+u*1.8},end:()=>fxBurst(b,col,26)})}
+ else if(e.dmg){const o=glow3(new T.SphereGeometry(.34,14,10),col);T3.sc.add(o);T3.fx.push({o,t0:now(),d:.32,up:u=>{o.position.lerpVectors(a,b,u);o.position.y+=Math.sin(u*Math.PI)*1.2;o.scale.setScalar(1+u*.6)},end:()=>fxBurst(b,col,12)})}
+ if(e.dot){const o=new T.Mesh(new T.SphereGeometry(1.5,16,12),new T.MeshBasicMaterial({color:col,transparent:true,opacity:.35,wireframe:true}));o.position.copy(b);T3.sc.add(o);T3.fx.push({o,t0:now(),d:e.dot[1]*.7,up:u=>{o.rotation.y=u*6;o.material.opacity=.35*(1-u)}})}
+ if(e.stun||e.cancel||e.buff){const c2=e.stun?'#c6ff3a':e.cancel?'#b78bff':'#ffd23a',r=new T.Mesh(new T.TorusGeometry(1.9,.07,8,48),new T.MeshBasicMaterial({color:c2,transparent:true}));r.position.copy(e.buff&&!e.stun&&!e.cancel?new T.Vector3(0,.4,3.6):b);T3.sc.add(r);
+  T3.fx.push({o:r,t0:now(),d:1.2,up:u=>{r.rotation.x=u*8;r.rotation.y=u*5;r.material.opacity=1-u}})}}
+function skillStep(t){
+ RD.q=RD.q.filter(h=>{if(t<h.t)return true;if(h.m.hp>0||true){if(RD.three)fxShot(h.m,false);hitBoss(h.dm,'-'+h.dm,h.m.s.c1)}return false});
+ RD.dots=RD.dots.filter(d=>{if(t<d.next)return true;hitBoss(d.dm,'-'+d.dm+' brûlure',d.col);d.n--;d.next=t+.7;return d.n>0})}
 function autoUI(){const b=$('#rAuto');b.classList.toggle('on',!!S.autoRaid);b.textContent=S.autoRaid?'AUTO : ON':'AUTO : OFF';b.setAttribute('aria-pressed',S.autoRaid?'true':'false')}
 $('#rAuto').onclick=()=>{S.autoRaid=!S.autoRaid;save();autoUI();if(RD)raidUI();toast(S.autoRaid?'Combat auto : tes Nexoïdes attaquent et lancent leurs compétences tout seuls':'Combat manuel')};
-function drawSkillBar(c,m,x,y,wd,t){const k=(m.sk||0)/100,full=k>=1&&m.hp>0;c.fillStyle='#ffffff1c';c.fillRect(x,y,wd,5);c.fillStyle=full?(Math.sin(t*10)>0?'#ffd23a':'#ff4fa3'):'#ff4fa3';c.fillRect(x,y,wd*k,5);
- if(full&&!S.autoRaid){c.fillStyle='#ffd23a';c.font='800 11px Orbitron,sans-serif';c.textAlign='center';c.fillText('TOUCHE : '+SKILL[m.s.type].n.toUpperCase(),x+wd/2,y+17)}}
+function drawSkillBar(c,m,x,y,wd,t){const bk=m.hp>0?Math.min(1,1-((m.bcd||0)-t)/SK[m.s.id].b.cd):0,k=(m.sk||0)/100,full=k>=1&&m.hp>0;
+ c.fillStyle='#ffffff1c';c.fillRect(x,y,wd,3);c.fillStyle=bk>=1?'#36e6ff':'#2a8aa0';c.fillRect(x,y,wd*Math.max(0,bk),3);
+ c.fillStyle='#ffffff1c';c.fillRect(x,y+6,wd,5);c.fillStyle=full?(Math.sin(t*10)>0?'#ffd23a':'#ff4fa3'):'#ff4fa3';c.fillRect(x,y+6,wd*k,5);
+ if(!S.autoRaid&&m.hp>0&&(full||bk>=1)){c.fillStyle=full?'#ffd23a':'#36e6ff';c.font='800 10px "Exo 2",sans-serif';c.textAlign='center';c.fillText((full?'ULTIME : '+SK[m.s.id].u.n:SK[m.s.id].b.n).toUpperCase(),x+wd/2,y+23,wd+10)}}
 function raidEnd(win,why){const A=RD.A;RD.ph=win?'win':'lose';RD.why=why;RD.endT=now();if(win&&T3&&RD.three)fxBurst(T3.boss.position.clone(),A.sp.c1,30);
  if(win){S.raid[A.key]=A.slot;RD.tries=3+A.st;S.caps+=2+A.st;gainXP(200*A.st);sfx('catch');toast('Raid réussi ! +'+(2+A.st)+' capsules')}else sfx('fail');
  raidUI()}
 $('#raidCv').addEventListener('pointerdown',e=>{if(!RD||RD.ph!=='fight')return;
  const b=e.currentTarget.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top,w=b.width,H=b.height,R=Math.min(w,H)*.2;
  const card=(RD.cards||[]).find(r=>x>=r[0]&&x<=r[0]+r[2]&&y>=r[1]&&y<=r[1]+r[3]);
- if(card){const m=card[4];if((m.sk||0)>=100&&m.hp>0)useSkill(m);else if(m.hp>0)toast(m.s.name+' · '+SKILL[m.s.type].n+' : '+SKILL[m.s.type].d+' (jauge '+Math.floor(m.sk||0)+' %)');return}
+ if(card){const m=card[4],K=SK[m.s.id];if(ultReady(m))castSkill(m,true);else if(baseReady(m))castSkill(m,false);else if(m.hp>0)toast(m.s.name+' · '+K.b.n+' : '+effTxt(K.b)+' · Ultime '+K.u.n+' : '+effTxt(K.u)+' (jauge '+Math.floor(m.sk||0)+' %)');return}
  const bc=bossPt(),crit=dist(x,y,bc[0],bc[1])<R*.5,dm=Math.round(baseDmg()*(.85+Math.random()*.3)*(crit?1.3:1)),al=alive(),sh=al[Math.floor(Math.random()*al.length)];
  if(sh){sh.sk=Math.min(100,(sh.sk||0)+6)}
  if(RD.three)fxShot(sh,crit);sfx('hit');hitBoss(dm,(crit?'Critique ! ':'')+'-'+dm,crit?'#ffd23a':'#fff',x,y-10)});
@@ -906,8 +950,9 @@ function raidStep(t){const A=RD.A;
  if(RD.ph!=='fight')return;
  if(t>=RD.end){raidEnd(false,'Temps écoulé ! Capture des Nexoïdes plus rares ou monte de niveau pour frapper plus fort.');return}
  const dt=Math.min(.1,t-(RD.lt||t));RD.lt=t;
- for(const m of RD.T)if(m.hp>0)m.sk=Math.min(100,(m.sk||0)+dt*4);
- if(S.autoRaid){for(const m of alive()){if(t>=m.nextA){m.nextA=t+.42+Math.random()*.25;memberHit(m);if(!RD||RD.ph!=='fight')return}if(m.sk>=100){useSkill(m);if(!RD||RD.ph!=='fight')return}}
+ for(const m of RD.T)if(m.hp>0)m.sk=Math.min(100,(m.sk||0)+dt*3);
+ skillStep(t);if(!RD||RD.ph!=='fight')return;
+ if(S.autoRaid){for(const m of alive()){if(t>=m.nextA){m.nextA=t+.42+Math.random()*.25;memberHit(m);if(!RD||RD.ph!=='fight')return}if(ultReady(m)){castSkill(m,true);if(!RD||RD.ph!=='fight')return}if(baseReady(m)){castSkill(m,false);if(!RD||RD.ph!=='fight')return}}
   if(RD.warn&&!RD.autoSh){RD.autoSh=1;if(Math.random()<.7)RD.sh=RD.warn+.3}}
  if(!RD.warn&&t>=RD.nextAtk&&t>=(RD.stun||0)){RD.warn=t+1.1;RD.tg=alive()[Math.floor(Math.random()*alive().length)]}
  if(RD.warn&&t>=RD.warn){const ok=RD.sh>=RD.warn&&RD.sh-.7<=RD.warn,w=$('#raidCv').clientWidth,H=$('#raidCv').clientHeight,m=RD.tg;
@@ -936,8 +981,8 @@ function drawRaid(t){
  c.fillStyle='#f1ecff';c.font='600 13px "Exo 2",sans-serif';c.textAlign='left';c.fillText('Boss '+RD.hp+' / '+RD.max,bx,by-6);
  c.textAlign='right';if(RD.ph==='fight')c.fillText(Math.max(0,Math.ceil(RD.end-t))+' s',bx+bw,by-6);
  const ty=H*.76,n=RD.T.length,cw=Math.min(118,(w-32)/3);
- RD.cards=[];RD.T.forEach((m,k)=>{const x=w/2+(k-(n-1)/2)*(cw+8),ko=m.hp<=0,hurt=m.ouch&&t-m.ouch<.3;RD.cards.push([x-cw/2,ty-48,cw,120,m]);
-  c.fillStyle=RD.tg===m&&RD.warn?'rgba(255,59,92,.25)':'rgba(255,255,255,.06)';rr(c,x-cw/2,ty-48,cw,118,14);c.fill();
+ RD.cards=[];RD.T.forEach((m,k)=>{const x=w/2+(k-(n-1)/2)*(cw+8),ko=m.hp<=0,hurt=m.ouch&&t-m.ouch<.3;RD.cards.push([x-cw/2,ty-48,cw,132,m]);
+  c.fillStyle=RD.tg===m&&RD.warn?'rgba(255,59,92,.25)':'rgba(255,255,255,.06)';rr(c,x-cw/2,ty-48,cw,130,14);c.fill();
   c.globalAlpha=ko?.35:1;drawCreature(c,m.s,x+(hurt?(Math.random()-.5)*6:0),ty-8,Math.min(w,H)*.05,t+k,ko);c.globalAlpha=1;
   c.fillStyle=m.adv?'#c6ff3a':'#d9d2f5';c.font='600 12px "Exo 2",sans-serif';c.textAlign='center';c.fillText(ko?'K.O.':m.s.name+(m.adv?' ▲':''),x,ty+30);
   c.fillStyle='#ffffff1c';c.fillRect(x-cw/2+10,ty+40,cw-20,7);c.fillStyle=hurt?'#ff3b5c':m.hp>40?'#36e6ff':'#ffd23a';c.fillRect(x-cw/2+10,ty+40,(cw-20)*m.hp/100,7);drawSkillBar(c,m,x-cw/2+10,ty+51,cw-20,t)});
@@ -1092,7 +1137,7 @@ function openMon(u){const m=S.mons.find(m=>m.u===u);if(!m){$('#mon').hidden=true
  $('#mQ').textContent=m.q+' %';$('#mQ').style.color=qCol(m.q);$('#mQb').style.width=Math.max(2,m.q)+'%';$('#mQb').style.background=`linear-gradient(90deg,#36e6ff,${qCol(m.q)})`;
  $('#mQl').textContent=qLab(m.q)+(m.q>=85?' · très rare !':'');$('#mQl').style.color=qCol(m.q);
  const d=new Date(m.t);
- $('#mInfo').innerHTML=`<dt>Capturé le</dt><dd>${d.toLocaleDateString('fr-FR')} à ${d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</dd><dt>Puissance de raid</dt><dd>${power(m)}</dd><dt>Avantage contre</dt><dd>${ADV[s.type]}</dd><dt>Statut</dt><dd>${e?'En expédition à '+e.name+' · retour dans '+ago(e.end-t):'Disponible'}</dd>`;
+ $('#mInfo').innerHTML=`<dt>Capturé le</dt><dd>${d.toLocaleDateString('fr-FR')} à ${d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</dd><dt>Puissance de raid</dt><dd>${power(m)}</dd><dt>Avantage contre</dt><dd>${ADV[s.type]}</dd><dt>Compétence</dt><dd>${SK[s.id].b.n} · ${effTxt(SK[s.id].b)} (recharge ${SK[s.id].b.cd} s)</dd><dt>Ultime</dt><dd>${SK[s.id].u.n} · ${effTxt(SK[s.id].u)}</dd><dt>Statut</dt><dd>${e?'En expédition à '+e.name+' · retour dans '+ago(e.end-t):'Disponible'}</dd>`;
  $('#mDesc').textContent=s.d;
  const x=$('#mExp');x.disabled=!!e;x.textContent=e?'EXPÉDITION EN COURS':'ENVOYER EN EXPÉDITION';
  const r=$('#mRel');r.disabled=!!e;r.textContent='Relâcher';
