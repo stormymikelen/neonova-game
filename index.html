@@ -93,7 +93,8 @@ button:focus-visible{outline:2px solid var(--ac);outline-offset:3px}
 <button id="expBtn" aria-pressed="false" aria-label="Expéditions automatiques">EXPÉ<small id="expSt">auto off</small></button>
 <button id="baseBtn" aria-label="Ma base">BASE<small>◆</small></button>
 <button id="pvpBtn" aria-label="Arène contre IA">ARÈNE<small>JcIA</small></button>
-<div id="envChips"><button id="wxChip">—</button><button id="evChip">—</button></div>
+<button id="duoBtn" aria-label="Mode duo">DUO<small>2 J</small></button>
+<div id="envChips"><button id="wxChip">—</button><button id="evChip">—</button><button id="duoChip" hidden>👥</button></div>
 <button id="musBtn" aria-label="Couper la musique">♪</button>
 <button id="avaBtn" aria-label="Changer d'avatar"><canvas id="avaMini"></canvas></button>
 <button id="invBtn" aria-label="Inventaire">SAC<small id="invN">0</small></button>
@@ -304,6 +305,17 @@ button:focus-visible{outline:2px solid var(--ac);outline-offset:3px}
 .nx button{border-radius:14px;background:#1d1238;border:2px solid transparent;padding:4px 4px 6px;font-size:13px}
 .nx button.on,.row button.on{border:2px solid var(--ac)}
 .nx canvas{width:100%;aspect-ratio:1;display:block}
+</style>
+<section id="duo" class="ov" hidden aria-label="Duo" style="overflow:auto">
+  <div class="chead"><h2>Duo</h2><button id="closeDuo">Fermer</button></div>
+  <div class="body" id="duoBody"></div>
+</section>
+<style>
+#duoBtn{position:absolute;left:10px;top:calc(env(safe-area-inset-top) + 334px);width:56px;min-height:48px;border-radius:14px;background:var(--panel);border:2px solid #ff9de0;color:#ff9de0;font-family:Orbitron;font-size:10px;line-height:1.25;display:grid;place-content:center;padding:4px 0}
+#duoChip.on{border-color:#ff9de0;color:#ff9de0}
+.duol{display:block;font-size:13px;color:var(--dim);margin:4px 0 10px}.duol input,.duoj input{display:block;width:100%;box-sizing:border-box;margin-top:6px;min-height:46px;border-radius:12px;border:2px solid #ffffff22;background:#1d1238;color:var(--ink);font-size:16px;padding:0 12px}
+.duoj{display:flex;gap:8px;align-items:stretch}.duoj input{margin:0;flex:1;font-family:Orbitron;letter-spacing:4px;text-transform:uppercase;text-align:center}.duoj button{border-radius:12px;background:#ff9de0;color:#120a24;font-family:Orbitron;font-size:12px;padding:0 14px}
+.duocode{font-family:Orbitron;font-size:40px;letter-spacing:8px;text-align:center;color:#ff9de0;margin:6px 0 14px;user-select:all}
 </style>
 <section id="ava" class="ov" hidden aria-label="Avatar" style="overflow:auto">
   <div class="chead"><h2>Avatar</h2><button id="closeAva">OK</button></div>
@@ -774,6 +786,7 @@ function drawMap(t){
   if(s.rar>=2){s2.strokeStyle=RAR[s.rar].col;s2.globalAlpha=.5+.4*Math.sin(t*4);s2.lineWidth=2;s2.beginPath();s2.ellipse(0,20,24,8,0,0,7);s2.stroke();s2.globalAlpha=1}
   drawCreature(s2,s,0,-4,inR?17:15,t,false)}]));
  items.push([[W/2,V.PY,ZK],()=>drawPlayer(s2,t,0,0)]);
+ const mw=duoTick(Math.min(.1,t-(LAST.dt0||t)));LAST.dt0=t;let mp=null;if(mw){mp=SC(mw.x,mw.y);items.push([mp,()=>drawMate(s2,t)])}
  if(S.drone){const dp=SC(DR.x,DR.y);items.push([dp,()=>drawDrone(s2,t)]);DR.scr=dp}
  if(S.drone&&DR.st==='work'&&DR.tg&&DR.scr){const tp=SC(DR.tg.x,DR.tg.y),dp=DR.scr,kk=Math.min(1.35,dp[2]);items.push([[tp[0],tp[1]+.01,tp[2]],()=>{}]);
   DR.beam=[dp[0],dp[1]-34*kk,tp[0],tp[1]-(DR.tg.k==='mon'?8:14)*Math.min(1.35,tp[2])]}else DR.beam=null;
@@ -782,6 +795,9 @@ function drawMap(t){
  if(bpos&&LAST.base&&!vis(LAST.base)){const dx=bpos.x-P.x,dy=bpos.y-P.y,rx=dx*cr-dy*sr,ry=dx*sr+dy*cr,a=Math.atan2(ry*V.cs,rx),ax=W/2+Math.cos(a)*(W/2-34),ay=V.PY+Math.sin(a)*Math.min(V.PY-140,H-V.PY-130);
   s2.save();s2.translate(ax,ay);s2.fillStyle='rgba(18,10,36,.85)';s2.beginPath();s2.arc(0,0,22,0,7);s2.fill();s2.strokeStyle='#36e6ff';s2.lineWidth=2;s2.stroke();s2.rotate(a);s2.fillStyle='#36e6ff';s2.beginPath();s2.moveTo(30,0);s2.lineTo(21,-7);s2.lineTo(21,7);s2.closePath();s2.fill();s2.restore();
   s2.fillStyle='#36e6ff';s2.font='800 10px Orbitron,sans-serif';s2.textAlign='center';s2.fillText('BASE',ax,ay-2);s2.font='600 10px "Exo 2",sans-serif';s2.fillText(Math.round(Math.hypot(dx,dy)/M)+' m',ax,ay+10)}
+ if(mw&&!vis(mp)){const dx=mw.x-P.x,dy=mw.y-P.y,rx=dx*cr-dy*sr,ry=dx*sr+dy*cr,a=Math.atan2(ry*V.cs,rx),ax=W/2+Math.cos(a)*(W/2-34),ay=V.PY+Math.sin(a)*Math.min(V.PY-140,H-V.PY-130);
+  s2.save();s2.translate(ax,ay);s2.fillStyle='rgba(18,10,36,.85)';s2.beginPath();s2.arc(0,0,22,0,7);s2.fill();s2.strokeStyle='#ff9de0';s2.lineWidth=2;s2.stroke();s2.rotate(a);s2.fillStyle='#ff9de0';s2.beginPath();s2.moveTo(30,0);s2.lineTo(21,-7);s2.lineTo(21,7);s2.closePath();s2.fill();s2.restore();
+  s2.fillStyle='#ff9de0';s2.font='800 10px Orbitron,sans-serif';s2.textAlign='center';s2.fillText((DUO.pn||'DUO').slice(0,6).toUpperCase(),ax,ay-2);s2.font='600 10px "Exo 2",sans-serif';s2.fillText(fmtD(Math.hypot(dx,dy)/M),ax,ay+10)}
  if(DR.beam){const [x1,y1,x2,y2]=DR.beam,u=(t-DR.t0)/1.1,col=DR.tg.k==='mon'?'#c6ff3a':'#ff4fa3';s2.strokeStyle=col;s2.globalAlpha=.5+.4*Math.sin(t*20);s2.lineWidth=6;s2.beginPath();s2.moveTo(x1,y1);s2.lineTo(x2,y2);s2.stroke();s2.globalAlpha=1;
   if(DR.tg.k==='mon'){const cx=x1+(x2-x1)*Math.min(1,u*2),cy=y1+(y2-y1)*Math.min(1,u*2);s2.save();s2.translate(cx,cy);s2.scale(.5,.5);drawCapsule(s2,0,0,16,u*12,12);s2.restore()}}
  if(DR.fx&&t-DR.fx.t<.8){const p=SC(DR.fx.x,DR.fx.y),u=(t-DR.fx.t)/.8;s2.strokeStyle=DR.fx.ok?'#c6ff3a':'#ff3b5c';s2.globalAlpha=1-u;s2.lineWidth=3;s2.beginPath();s2.arc(p[0],p[1]-8,10+u*40,0,7);s2.stroke();s2.globalAlpha=1}
@@ -1973,7 +1989,81 @@ $('#closeCodex').onclick=()=>{$('#codex').hidden=true};
 
 /* ---------- Intro ---------- */
 const introCv=$('#introCv');let intro=true;
-function begin(){intro=false;$('#intro').hidden=true;setTimeout(()=>{$('#hint').hidden=true},7000);wild=[];for(let k=0;k<14;k++)spawn();near()}
+/* duo : 2 joueurs, se voir sur la carte */
+const DUO={peer:null,conn:null,code:null,role:null,st:'off',pn:null,pav:null,plv:1,pos:null,dx:null,dy:null,last:0,walk:0,wave:0,sent:0,tries:0};
+const DCH='ABCDEFGHJKMNPQRSTUVWXYZ23456789',dId=c=>'neonova-duo-'+c.toUpperCase();
+function loadPeer(){return new Promise((ok,ko)=>{if(window.Peer)return ok();const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js';s.onload=()=>ok();s.onerror=()=>ko(new Error('lib'));document.head.appendChild(s)})}
+function duoSet(st){DUO.st=st;renderDuo();duoChip()}
+function duoEnd(keep){try{DUO.conn&&DUO.conn.close()}catch(e){}try{DUO.peer&&DUO.peer.destroy()}catch(e){}DUO.peer=DUO.conn=null;DUO.pos=null;if(!keep){DUO.code=DUO.role=null;delete S.duo;save()}duoSet('off')}
+function duoBind(cn){DUO.conn=cn;
+ cn.on('open',()=>{DUO.tries=0;duoSet('on');duoHi();duoSend(true);sfx('coin');toast('Duo connecté !')});
+ cn.on('data',d=>{try{duoRecv(typeof d==='string'?JSON.parse(d):d)}catch(e){}});
+ cn.on('close',()=>{if(DUO.conn!==cn)return;DUO.conn=null;DUO.pos=null;if(DUO.code){toast((DUO.pn||'Ton partenaire')+' s\'est déconnecté');duoSet(DUO.role==='host'?'wait':'lost')}});
+ cn.on('error',()=>{})}
+async function duoStart(role,code){
+ duoEnd(true);DUO.role=role;DUO.code=code;S.duo={role,code};save();duoSet('load');
+ try{await loadPeer()}catch(e){duoSet('err');toast('Impossible de charger le module duo (connexion internet ?)');return}
+ const p=role==='host'?new Peer(dId(code)):new Peer();DUO.peer=p;
+ p.on('open',()=>{if(role==='host')duoSet('wait');else{duoSet('join');const cn=p.connect(dId(code),{reliable:true});duoBind(cn);setTimeout(()=>{if(DUO.st==='join'){duoSet('lost')}},12000)}});
+ p.on('connection',cn=>{const old=DUO.conn;DUO.conn=null;try{old&&old.close()}catch(e){}duoBind(cn)});
+ p.on('error',e=>{const ty=e&&e.type;if(ty==='unavailable-id'){duoEnd(true);DUO.role='host';DUO.code=code;duoSet('busy')}else if(ty==='peer-unavailable'){duoSet('nohost')}else if(ty==='network'||ty==='server-error'||ty==='socket-error'){duoSet('err')}});
+ p.on('disconnected',()=>{try{p.reconnect()}catch(e){}})}
+const duoName=()=>(S.pseudo||'Joueur').slice(0,16);
+function duoHi(){duoTx({t:'hi',n:duoName(),av:{k:(S.av&&S.av.k==='nx')?'nx':'hero',c:(S.av&&S.av.c)||0,id:S.av&&S.av.id},lv:S.lvl})}
+function duoTx(o){try{DUO.conn&&DUO.conn.open&&DUO.conn.send(o)}catch(e){}}
+function duoSend(force){const t=Date.now();if(!force&&t-DUO.sent<900)return;DUO.sent=t;
+ const o={t:'p',m:gps?'gps':'sim',x:Math.round(P.x),y:Math.round(P.y),f:P.face||1,w:P.walk?1:0};if(gps&&LASTFIX){o.la=LASTFIX.la;o.lo=LASTFIX.lo}duoTx(o)}
+function duoRecv(d){if(d.t==='hi'){const was=DUO.pn;DUO.pn=String(d.n||'Joueur').slice(0,16);DUO.pav=d.av||{k:'hero',c:0};DUO.plv=d.lv||1;if(!was)duoHi();renderDuo();duoChip()}
+ else if(d.t==='p'){DUO.pos=d;DUO.last=Date.now();duoChip()}
+ else if(d.t==='wave'){DUO.wave=performance.now()/1000;sfx('coin');toast((DUO.pn||'Ton partenaire')+' te fait signe 👋')}
+ else if(d.t==='full'){toast('Cette partie a déjà 2 joueurs');duoEnd()}}
+/* position du partenaire dans mes coordonnées */
+function duoWorld(){const d=DUO.pos;if(!d||!DUO.conn||!DUO.conn.open)return null;
+ if(d.m==='gps'){if(!gps||d.la==null||!cosL)return null;return pj(d.la,d.lo)}
+ if(gps)return null;return{x:d.x,y:d.y}}
+function duoTick(dt){const w=duoWorld();if(!w){DUO.dx=null;return null}
+ if(DUO.dx==null||Math.hypot(w.x-DUO.dx,w.y-DUO.dy)>800){DUO.dx=w.x;DUO.dy=w.y}else{const k=Math.min(1,dt*3);DUO.dx+=(w.x-DUO.dx)*k;DUO.dy+=(w.y-DUO.dy)*k}
+ return{x:DUO.dx,y:DUO.dy}}
+function drawMate(c,t){const a=DUO.pav||{k:'hero',c:0},w=DUO.pos&&DUO.pos.w,f=(DUO.pos&&DUO.pos.f)||1;
+ c.fillStyle='rgba(0,0,0,.4)';c.beginPath();c.ellipse(0,14,16,6,0,0,7);c.fill();
+ c.strokeStyle='#ff9de0';c.lineWidth=2.5;c.globalAlpha=.55+.3*Math.sin(t*3);c.beginPath();c.ellipse(0,14,24,8,0,0,7);c.stroke();c.globalAlpha=1;
+ if(a.k==='nx'&&SP[a.id])drawCreature(c,SP[a.id],0,-8,20,t,false);else drawHero(c,0,8,1.05,t+1.3,!!w,f,a.c);
+ const lab=(DUO.pn||'Partenaire')+' · nv '+DUO.plv;c.font='700 12px "Exo 2",sans-serif';c.textAlign='center';const tw=c.measureText(lab).width+16;
+ c.fillStyle='rgba(18,10,36,.88)';rr(c,-tw/2,-74,tw,22,11);c.fill();c.strokeStyle='#ff9de0';c.lineWidth=1.5;c.stroke();c.fillStyle='#ff9de0';c.fillText(lab,0,-59);
+ const wv=t-DUO.wave;if(wv<2.5){c.font='28px sans-serif';c.save();c.translate(18,-86);c.rotate(Math.sin(wv*14)*.4);c.fillText('👋',0,0);c.restore()}}
+function duoChip(){const ch=$('#duoChip');if(!ch)return;const on=DUO.conn&&DUO.conn.open;
+ if(DUO.st==='off'){ch.hidden=true;return}ch.hidden=false;
+ let txt;if(on){const w=duoWorld();if(w){txt='👥 '+(DUO.pn||'Duo')+' · '+fmtD(dist(P.x,P.y,w.x,w.y)/M)}else if(DUO.pos&&DUO.pos.m!==(gps?'gps':'sim'))txt='👥 '+(DUO.pn||'Duo')+' · '+(DUO.pos.m==='gps'?'en GPS':'en simulé');else txt='👥 '+(DUO.pn||'Duo')+' connecté'}
+ else txt=DUO.st==='wait'?'👥 Code '+DUO.code+' · en attente':'👥 Duo · reconnexion…';
+ ch.textContent=txt;ch.classList.toggle('on',!!on)}
+const fmtD=m=>m<1000?Math.round(m)+' m':(m/1000).toFixed(m<10000?1:0).replace('.',',')+' km';
+const DST={off:'',load:'Connexion au serveur…',wait:'En attente de ton partenaire. Donne-lui ce code :',join:'Connexion à la partie…',on:'Connecté !',lost:'Partenaire injoignable. Il doit avoir le jeu ouvert avec le même code.',nohost:'Aucune partie avec ce code. Vérifie-le, ou demande à ton partenaire de la créer.',busy:'Ce code est déjà utilisé par une autre partie. Crée-en une nouvelle.',err:'Pas de connexion au serveur duo. Vérifie ta connexion internet puis réessaie.'};
+function renderDuo(){const el=$('#duoBody');if(!el||$('#duo').hidden)return;const on=DUO.conn&&DUO.conn.open;
+ let h=`<label class="duol">Ton pseudo<input id="duoName" maxlength="16" value="${duoName().replace(/"/g,'&quot;')}"></label>`;
+ if(DUO.st==='off')h+=`<p class="note">Joue à deux, chacun sur son téléphone : vous vous voyez sur la carte, avec la distance qui vous sépare. Les deux doivent être dans le même mode (vraie position GPS, ou mode simulé).</p>
+  <button class="bbig" id="duoHost">CRÉER UNE PARTIE</button>
+  <div class="duoj"><input id="duoCode" maxlength="6" placeholder="CODE" autocapitalize="characters" autocomplete="off"><button id="duoJoin">REJOINDRE</button></div>`;
+ else{h+=`<p class="note">${DST[DUO.st]||''}</p>`;
+  if(DUO.code&&DUO.role==='host')h+=`<div class="duocode">${DUO.code}</div>`;
+  if(on){const w=duoWorld();h+=`<div class="bprod"><span><b>${DUO.pn||'…'}</b>partenaire</span><span><b>${w?fmtD(dist(P.x,P.y,w.x,w.y)/M):'—'}</b>distance</span></div>`;
+   if(!w&&DUO.pos)h+=`<p class="note">${DUO.pos.m==='gps'?'Ton partenaire joue avec sa vraie position GPS. Passe aussi en vraie position pour le voir.':'Ton partenaire est en mode simulé. Passez tous les deux dans le même mode pour vous voir.'}</p>`;
+   h+=`<button class="bbig" id="duoWave">FAIRE SIGNE 👋</button>`}
+  else if(['lost','nohost','err'].includes(DUO.st))h+=`<button class="bbig" id="duoRetry">RÉESSAYER</button>`;
+  else if(DUO.st==='busy')h+=`<button class="bbig" id="duoHost">CRÉER UNE NOUVELLE PARTIE</button>`;
+  h+=`<button class="ghostb" id="duoQuit">Quitter le duo</button>`}
+ el.innerHTML=h;
+ $('#duoName').onchange=e=>{S.pseudo=e.target.value.trim().slice(0,16)||'Joueur';save();duoHi()};
+ const hb=$('#duoHost');if(hb)hb.onclick=()=>{let c='';for(let i=0;i<6;i++)c+=DCH[Math.floor(Math.random()*DCH.length)];duoStart('host',c)};
+ const jb=$('#duoJoin');if(jb)jb.onclick=()=>{const c=($('#duoCode').value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==6){toast('Le code fait 6 caractères');return}duoStart('guest',c)};
+ const rb=$('#duoRetry');if(rb)rb.onclick=()=>duoStart(DUO.role,DUO.code);
+ const wb=$('#duoWave');if(wb)wb.onclick=()=>{duoTx({t:'wave'});toast('Tu as fait signe à '+(DUO.pn||'ton partenaire'))};
+ const qb=$('#duoQuit');if(qb)qb.onclick=()=>{duoTx({t:'bye'});duoEnd()}}
+function openDuo(){$('#duo').hidden=false;renderDuo()}
+$('#duoBtn').onclick=openDuo;$('#closeDuo').onclick=()=>{$('#duo').hidden=true};$('#duoChip').onclick=openDuo;
+setInterval(()=>{if(DUO.conn&&DUO.conn.open){duoSend();if(!$('#duo').hidden&&DUO.st==='on')renderDuo()}duoChip();if(DUO.conn&&DUO.conn.open&&DUO.last&&Date.now()-DUO.last>20000){DUO.pos=null}},1000);
+function duoResume(){if(S.duo&&S.duo.code&&DUO.st==='off')duoStart(S.duo.role,S.duo.code)}
+
+function begin(){setTimeout(duoResume,1500);intro=false;$('#intro').hidden=true;setTimeout(()=>{$('#hint').hidden=true},7000);wild=[];for(let k=0;k<14;k++)spawn();near()}
 $('#start').onclick=()=>{auInit();loadThree();gps=false;P.x=S.x;P.y=S.y;begin()};
 let cosL=0,REAL=null,loading=false,failT=0;
 const pj=(la,lo)=>({x:lo*111320*cosL*M,y:-la*110540*M});
