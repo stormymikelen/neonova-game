@@ -89,7 +89,7 @@ button:focus-visible{outline:2px solid var(--ac);outline-offset:3px}
 <button id="musBtn" aria-label="Couper la musique">♪</button>
 <button id="avaBtn" aria-label="Changer d'avatar"><canvas id="avaMini"></canvas></button>
 <button id="invBtn" aria-label="Inventaire">SAC<small id="invN">0</small></button>
-<nav class="dock"><button id="codexBtn" aria-label="Ouvrir le Codex">CODEX<small id="cnt">0/20</small></button></nav>
+<nav class="dock"><button id="codexBtn" aria-label="Ouvrir le Codex">CODEX<small id="cnt">0/32</small></button></nav>
 <div id="toast" role="status"></div>
 <div id="gpsChip" hidden>GPS</div>
 <button id="tiltBtn" aria-label="Basculer la vue 2D / 3D">2D</button>
@@ -248,7 +248,7 @@ button:focus-visible{outline:2px solid var(--ac);outline-offset:3px}
 </style>
 <section id="codex" class="ov" hidden aria-label="Codex">
   <div class="chead"><h2>Codex</h2><button id="closeCodex">Fermer</button></div>
-  <div class="stats"><div><b id="sSp">0/20</b><span>espèces</span></div><div><b id="sTot">0</b><span>captures</span></div><div><b id="sLv">1</b><span>niveau</span></div></div>
+  <div class="stats"><div><b id="sSp">0/32</b><span>espèces</span></div><div><b id="sTot">0</b><span>captures</span></div><div><b id="sLv">1</b><span>niveau</span></div></div>
   <div class="grid" id="grid"></div>
 </section>
 
@@ -350,7 +350,19 @@ const SP=[
  {name:'Turbomite',type:'Chrome',rar:1,shape:'orb',c1:'#ffb38a',c2:'#ff4fa3',c3:'#5c2a14',ant:0,eyes:2,spikes:1,d:'Fonce à 300 km/h dans les tunnels du métro aérien.'},
  {name:'Nébulord',type:'Quantique',rar:2,shape:'star',c1:'#b78bff',c2:'#ffffff',c3:'#1a0b4a',ant:0,eyes:1,rings:1,wings:1,d:'Porte une galaxie miniature dans son cœur et la protège jalousement.'},
  {name:'Pulsarix',type:'Plasma',rar:2,shape:'hex',c1:'#36e6ff',c2:'#ffd23a',c3:'#0b3a5c',ant:2,eyes:1,spikes:1,d:'Émet une impulsion toutes les 1,3 seconde, réglée comme une horloge.'},
- {name:'Chronos-X',type:'Cyber',rar:3,shape:'diamond',c1:'#c6ff3a',c2:'#ffffff',c3:'#1f3a0a',ant:2,eyes:1,wings:1,rings:1,d:'Venu d\'un futur où la ville n\'existe plus. Il est revenu la sauver.'}];
+ {name:'Chronos-X',type:'Cyber',rar:3,shape:'diamond',c1:'#c6ff3a',c2:'#ffffff',c3:'#1f3a0a',ant:2,eyes:1,wings:1,rings:1,d:'Venu d\'un futur où la ville n\'existe plus. Il est revenu la sauver.'},
+ {name:'Ampérot',type:'Plasma',rar:0,shape:'egg',c1:'#ffe14d',c2:'#36e6ff',c3:'#6b5200',ant:2,eyes:2,d:'Recharge les trottinettes abandonnées en échange de câlins.'},
+ {name:'Rivetin',type:'Chrome',rar:0,shape:'tri',c1:'#c0c8d8',c2:'#ff4fa3',c3:'#3a4050',ant:0,eyes:2,d:'Martèle tout ce qui dépasse, même les pigeons-drones.'},
+ {name:'Mémorix',type:'Cyber',rar:0,shape:'square',c1:'#9ab6ff',c2:'#ff9de0',c3:'#26306e',ant:1,eyes:2,d:'Se souvient de chaque mot de passe de la ville. Ne les dit à personne.'},
+ {name:'Cryonis',type:'Quantique',rar:0,shape:'diamond',c1:'#bfefff',c2:'#7d8bff',c3:'#1f3d6b',ant:0,eyes:2,d:'Fait geler les écrans quand il a le hoquet.'},
+ {name:'Magnétor',type:'Chrome',rar:1,shape:'orb',c1:'#ff5c7a',c2:'#5cc8ff',c3:'#4a1226',ant:0,eyes:2,d:'Attire les clés perdues et les cuillères de toute la rue.'},
+ {name:'Holoïde',type:'Cyber',rar:1,shape:'tri',c1:'#5cf2ff',c2:'#ff4fa3',c3:'#0b3a5c',ant:1,eyes:1,d:'Projette des copies de lui-même pour tromper ses ennemis.'},
+ {name:'Pyrolis',type:'Plasma',rar:1,shape:'drop',c1:'#ff6a2a',c2:'#ffd23a',c3:'#5c1a00',ant:0,eyes:2,d:'Une flamme têtue qui refuse de s\'éteindre, même sous l\'averse.'},
+ {name:'Échotron',type:'Quantique',rar:1,shape:'egg',c1:'#d0a8ff',c2:'#36e6ff',c3:'#3a1a6b',ant:0,eyes:2,wings:1,d:'Répète tes paroles avec trois secondes d\'avance.'},
+ {name:'Titanox',type:'Chrome',rar:2,shape:'square',c1:'#8d98a8',c2:'#ffd23a',c3:'#2a3038',ant:0,eyes:2,spikes:1,d:'Golem de titane qui garde les ponts suspendus de la cité.'},
+ {name:'Virulex',type:'Cyber',rar:2,shape:'star',c1:'#ff4fa3',c2:'#c6ff3a',c3:'#4a0f2e',ant:0,eyes:1,d:'Un code malicieux devenu créature. Il adore les pare-feu.'},
+ {name:'Aurora',type:'Plasma',rar:3,shape:'egg',c1:'#ff9de0',c2:'#36e6ff',c3:'#5a1f4a',ant:2,eyes:2,wings:1,rings:1,d:'Née d\'une aurore boréale artificielle au-dessus des tours.'},
+ {name:'Singulon',type:'Quantique',rar:3,shape:'orb',c1:'#7a3cd6',c2:'#ffffff',c3:'#120a24',ant:0,eyes:1,rings:1,spikes:1,d:'Un point où l\'espace se replie. Ne pas regarder trop longtemps.'}];
 SP.forEach((s,i)=>s.id=i);
 const NEON=['#36e6ff','#ff4fa3','#c6ff3a','#b78bff','#ff8a4c'];
 
@@ -380,6 +392,8 @@ function shapePath(c,sh,r){
  else if(sh==='square'){if(c.roundRect)c.roundRect(-r*.9,-r*.85,r*1.8,r*1.7,r*.35);else c.rect(-r*.9,-r*.85,r*1.8,r*1.7)}
  else if(sh==='drop'){c.moveTo(0,-r*1.25);c.bezierCurveTo(r*1.15,-r*.2,r,r,0,r);c.bezierCurveTo(-r,r,-r*1.15,-r*.2,0,-r*1.25)}
  else if(sh==='diamond'){c.moveTo(0,-r*1.15);c.lineTo(r,0);c.lineTo(0,r*1.05);c.lineTo(-r,0);c.closePath()}
+ else if(sh==='egg')c.ellipse(0,r*.04,r*.86,r*1.1,0,0,7);
+ else if(sh==='tri'){const P3=[[0,-r*1.2],[r*1.1,r*.85],[-r*1.1,r*.85]];c.moveTo((P3[0][0]+P3[2][0])/2,(P3[0][1]+P3[2][1])/2);for(let i=0;i<3;i++){const a=P3[i],b=P3[(i+1)%3];c.arcTo(a[0],a[1],b[0],b[1],r*.3)}c.closePath()}
  else{for(let k=0;k<16;k++){const a=k*Math.PI/8-Math.PI/2,q=k%2?r*.66:r*1.12;c.lineTo(Math.cos(a)*q,Math.sin(a)*q)}c.closePath()}
 }
 /* traits de créature par espèce */
@@ -388,8 +402,11 @@ const CR=[
  {mouth:'smile',arms:1,feet:1},{ears:'long',tail:'ribbon',mouth:'smile',float:1,arms:1},{ears:'pointy',mouth:'zig',arms:1,feet:1},{mouth:'o',tail:'wisp',float:1},
  {mouth:'fang',arms:'claw',feet:1,tail:'spike'},{mouth:'fang',horns:1,tail:'long',feet:1,arms:1},{mouth:'line',float:1,halo:1},{mouth:'grin',flames:1,float:1,arms:1},
  {mouth:'grill',feet:1,arms:1},{mouth:'smile',tail:'wisp',float:1},{mouth:'o',tent:1},{ears:'long',mouth:'smile',feet:1,arms:1},
- {mouth:'grin',fins:1,feet:1},{mouth:'line',tail:'wisp',float:1,arms:1},{horns:1,mouth:'fang',feet:1,arms:1},{horns:1,tail:'long',mouth:'line',float:1,arms:1}];
-const BOT={orb:1,hex:.8,square:.85,drop:1,diamond:1.05,star:1};
+ {mouth:'grin',fins:1,feet:1},{mouth:'line',tail:'wisp',float:1,arms:1},{horns:1,mouth:'fang',feet:1,arms:1},{horns:1,tail:'long',mouth:'line',float:1,arms:1},
+ {tail:'ribbon',mouth:'smile',arms:1,feet:1,ears:'pointy'},{horns:1,mouth:'grin',feet:1,arms:'claw'},{ears:'long',mouth:'pixel',feet:1,arms:1},{mouth:'o',tail:'wisp',float:1,fins:1},
+ {horns:1,arms:'claw',feet:1,mouth:'fang'},{float:1,halo:1,mouth:'line',arms:1},{flames:1,arms:1,feet:1,mouth:'grin'},{ears:'long',mouth:'o',float:1},
+ {horns:1,arms:'claw',feet:1,mouth:'grill'},{tent:1,mouth:'fang'},{halo:1,float:1,tail:'ribbon',mouth:'smile',arms:1},{float:1,mouth:'line',tail:'wisp'}];
+const BOT={orb:1,hex:.8,square:.85,drop:1,diamond:1.05,star:1,egg:1.12,tri:.85};
 function drawCreature(c,s,x,y,r,t,sil,sc){
  const T=CR[s.id]||{},G=sil?'#0a0618':null,lw=Math.max(1.5,r*.08),br=Math.sin(t*3+s.id),bot=r*(BOT[s.shape]||1);
  c.save();c.translate(x,y+Math.sin(t*2.4+s.id)*r*(T.float?.14:.05));if(sc!==undefined)c.scale(sc,sc);c.lineCap='round';c.lineJoin='round';
@@ -920,15 +937,17 @@ function loadThree(){if(threeP)return threeP;threeP=new Promise(res=>{if(window.
 const mk3=(geo,col,o)=>new THREE.Mesh(geo,new THREE.MeshStandardMaterial(Object.assign({color:col,emissive:col,emissiveIntensity:.3,metalness:.35,roughness:.4},o||{})));
 const glow3=(geo,col)=>new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:col}));
 function squircle(geo,p){const a=geo.attributes.position,v=new THREE.Vector3();for(let i=0;i<a.count;i++){v.fromBufferAttribute(a,i);const n=Math.pow(Math.pow(Math.abs(v.x),p)+Math.pow(Math.abs(v.y),p)+Math.pow(Math.abs(v.z),p),1/p)||1;v.multiplyScalar(1/n);a.setXYZ(i,v.x*.95,v.y*.9,v.z*.88)}geo.computeVertexNormals();return geo}
-const FZ={orb:.93,square:.82,hex:.95,drop:.86,diamond:.66,star:.86},TOPY={orb:1,square:.86,hex:.75,drop:1.15,diamond:1.1,star:1},BOTY={orb:.97,square:.86,hex:.76,drop:1,diamond:1.12,star:.97};
+const FZ={orb:.93,square:.82,hex:.95,drop:.86,diamond:.66,star:.86,egg:.84,tri:.5},TOPY={orb:1,square:.86,hex:.75,drop:1.15,diamond:1.1,star:1,egg:1.12,tri:1},BOTY={orb:.97,square:.86,hex:.76,drop:1,diamond:1.12,star:.97,egg:1.12,tri:1.05};
 function mon3D(s){const T=THREE,C=CR[s.id]||{},g=new T.Group(),bob=new T.Group(),body=new T.Group();g.add(bob);bob.add(body);let geo;
  if(s.shape==='orb')geo=new T.SphereGeometry(1,40,28);
  else if(s.shape==='hex')geo=new T.CylinderGeometry(1,1.08,1.5,6);
  else if(s.shape==='square')geo=squircle(new T.SphereGeometry(1,40,28),4);
  else if(s.shape==='drop'){const pts=[];for(let i=0;i<=32;i++){const a=i/32;pts.push(new T.Vector2(Math.max(.001,Math.sin(Math.PI*Math.pow(a,1.6))),1.25-a*2.25))}geo=new T.LatheGeometry(pts,40)}
  else if(s.shape==='diamond')geo=new T.OctahedronGeometry(1.15,0);
+ else if(s.shape==='egg'){geo=new T.SphereGeometry(1,40,28);geo.scale(.88,1.12,.88)}
+ else if(s.shape==='tri'){geo=new T.ConeGeometry(1.25,2.1,4);geo.rotateY(Math.PI/4)}
  else geo=new T.IcosahedronGeometry(1,0);
- const flat=s.shape==='hex'||s.shape==='diamond'||s.shape==='star';
+ const flat=s.shape==='hex'||s.shape==='diamond'||s.shape==='star'||s.shape==='tri';
  const skin=new T.MeshPhysicalMaterial({color:s.c1,emissive:s.c1,emissiveIntensity:.1,roughness:.42,metalness:.05,clearcoat:.8,clearcoatRoughness:.25,flatShading:flat});
  const m=new T.Mesh(geo,skin);body.add(m);
  const out=new T.Mesh(geo,new T.MeshBasicMaterial({color:s.c2,side:T.BackSide}));out.scale.setScalar(1.045);body.add(out);
@@ -1235,9 +1254,10 @@ const VFX={
 /* attaque normale propre à chaque espèce : corps à corps, déplacement ou effet direct */
 function trail(p,col,sz){const o=ball(sz||.07,col,.8);o.position.copy(p);fx3(o,.3,u=>{o.material.opacity=.8*(1-u);o.scale.setScalar(1-u*.6)})}
 function act(m,ty,d){m.act={ty,t0:now(),d,side:(Math.random()-.5)*1.2}}
+const ATKMAP={20:0,21:2,22:1,23:7,24:4,25:6,26:11,27:18,28:12,29:14,30:13,31:10};
 function fxAtk(m,crit){if(!T3||!m||!m.obj)return;const a=mP(m),b=bP().add(V3((Math.random()-.5)*.5,(Math.random()-.5)*.4,0)),k=crit?1.6:1,
  hit=(col,n)=>()=>{fxBurst(b,crit?'#ffd23a':col,(n||6)+(crit?8:0));if(crit)boom(b,'#ffd23a',1.4,.25,.7)},ground=b.clone().setY(.1);
- switch(m.s.id){
+ switch(ATKMAP[m.s.id]??m.s.id){
  case 0:bolt(a,b,crit?'#ffd23a':'#36e6ff',.035*k,.22);later(.08,hit('#c6ff3a',4));break; // arc électrique
  case 1:act(m,'blink',.42);later(.14,()=>fxBurst(a,'#7d8bff',8));later(.2,()=>{for(let i=0;i<6;i++){const c=cube(.12,NEON[i%5]);const v=V3(Math.random()-.5,Math.random()-.5,.5).multiplyScalar(2);fx3(c,.3,u=>{c.position.copy(b).addScaledVector(v,u);c.material.opacity=1-u})}hit('#7d8bff')()});break; // téléportation + coup
  case 2:act(m,'leap',.45);later(.23,()=>{T3.shake=Math.max(T3.shake,.25);ringFx(ground,'#ff8a4c',2*k,.35,true);hit('#ff8a4c')()});break; // bond écrasant
@@ -1282,7 +1302,19 @@ const SK=[
  {b:{v:'tur_b',n:'Turbo',cd:7,dmg:1.5,buff:[20,4]},u:{v:'tur_u',n:'Collision',dmg:9,stun:1.5}},
  {b:{v:'neb_b',n:'Poussière d\'étoiles',cd:7,dot:[1.2,5]},u:{v:'neb_u',n:'Trou noir',dmg:8,cancel:1,stun:2}},
  {b:{v:'pul_b',n:'Pulsation',cd:6,hits:3,k:1.1},u:{v:'pul_u',n:'Pulsar',hits:6,k:1.8,stun:1}},
- {b:{v:'chro_b',n:'Retour arrière',cd:8,heal:15,cancel:1},u:{v:'chro_u',n:'Arrêt du temps',dmg:10,stun:5}}];
+ {b:{v:'chro_b',n:'Retour arrière',cd:8,heal:15,cancel:1},u:{v:'chro_u',n:'Arrêt du temps',dmg:10,stun:5}},
+ {b:{v:'volt_b',n:'Décharge',cd:6,dmg:2.4},u:{v:'pul_u',n:'Surtension',dmg:5,buff:[20,5]}},
+ {b:{v:'rou_b',n:'Rivet',cd:6,hits:2,k:1.2},u:{v:'neo_u',n:'Marteau-pilon',dmg:7,stun:1}},
+ {b:{v:'fer_b',n:'Mise en cache',cd:8,self:15,guard:1},u:{v:'oct_u',n:'Défragmentation',heal:20,buff:[20,5]}},
+ {b:{v:'neb_b',n:'Givre',cd:6,dmg:1.5,dot:[1,3]},u:{v:'dat_u',n:'Zéro absolu',dmg:4,stun:3.5}},
+ {b:{v:'spe_b',n:'Attraction',cd:7,dmg:2,cancel:1},u:{v:'spe_u',n:'Champ magnétique',hits:5,k:1.6,guard:1}},
+ {b:{v:'fer_b',n:'Mirage',cd:8,guard:1,buff:[15,4]},u:{v:'lum_u',n:'Hologramme géant',dmg:8}},
+ {b:{v:'sol_b',n:'Flammèche',cd:6,dot:[1.4,4]},u:{v:'sol_u',n:'Brasier',dmg:6,dot:[1.5,4]}},
+ {b:{v:'pul_b',n:'Écho',cd:6,hits:2,k:1.4},u:{v:'pul_u',n:'Résonance',hits:6,k:1.5,cancel:1}},
+ {b:{v:'bou_b',n:'Poing de titane',cd:6,dmg:3},u:{v:'rou_u',n:'Séisme',dmg:9,stun:2,guard:1}},
+ {b:{v:'gli_b',n:'Infection',cd:7,dot:[1.6,5]},u:{v:'gli_u',n:'Contamination',dmg:4,dot:[2,6]}},
+ {b:{v:'lum_b',n:'Voile boréal',cd:7,heal:15,buff:[15,4]},u:{v:'sol_u',n:'Aurore éternelle',dmg:10,heal:30}},
+ {b:{v:'ome_b',n:'Distorsion locale',cd:7,dmg:3,cancel:1},u:{v:'neb_u',n:'Singularité',dmg:16}}];
 const fr=v=>String(v).replace('.',',');
 function effTxt(e){const p=[];if(e.dmg)p.push('dégâts ×'+fr(e.dmg));if(e.hits)p.push(e.hits+' coups ×'+fr(e.k));if(e.dot)p.push('brûlure '+e.dot[1]+' × '+fr(e.dot[0]));
  if(e.stun)p.push('étourdit '+fr(e.stun)+' s');if(e.cancel)p.push('annule la charge du boss');if(e.heal)p.push('soigne l\'équipe de '+e.heal);if(e.self)p.push('se soigne de '+e.self);
