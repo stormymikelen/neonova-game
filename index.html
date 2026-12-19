@@ -88,7 +88,7 @@ button:focus-visible{outline:2px solid var(--ac);outline-offset:3px}
   <div class="caps"><span class="neo">◆ <span id="neo">0</span></span><span class="pill"></span><span id="caps">15</span></div>
 </header>
 <div id="near" aria-label="Nexoïdes à proximité"></div>
-<p class="hint" id="hint">Touche la carte pour te déplacer. Bouton 3D pour voir plus loin devant.</p>
+<p class="hint" id="hint">Touche la carte pour te déplacer. Pince avec deux doigts ou utilise + et − pour zoomer.</p>
 <button id="droneBtn" aria-pressed="false" aria-label="Drone assistant">DRONE<small id="droneSt">off</small></button>
 <button id="expBtn" aria-pressed="false" aria-label="Expéditions automatiques">EXPÉ<small id="expSt">auto off</small></button>
 <button id="baseBtn" aria-label="Ma base">BASE<small>◆</small></button>
@@ -101,6 +101,7 @@ button:focus-visible{outline:2px solid var(--ac);outline-offset:3px}
 <div id="toast" role="status"></div>
 <div id="gpsChip" hidden>GPS</div>
 <button id="tiltBtn" aria-label="Basculer la vue 2D / 3D">2D</button>
+<div id="zoomB"><button id="zIn" aria-label="Zoomer">+</button><button id="zOut" aria-label="Dézoomer">−</button></div>
 <button id="betaBtn" aria-pressed="false">BÊTA<small>portée ∞</small></button>
 <button id="compass" aria-label="Orientation de la carte"><svg viewBox="0 0 40 40" width="34" height="34"><g id="needle"><path d="M20 4l6 16H14z" fill="#ff4fa3"/><path d="M20 36l-6-16h12z" fill="#a99fc9"/></g></svg></button>
 <a id="osm" hidden href="https://www.openstreetmap.org/copyright" style="position:absolute;right:14px;top:calc(env(safe-area-inset-top) + 96px);font-size:11px;color:#a99fc9;text-decoration:none;background:#120a24aa;padding:1px 6px;border-radius:6px">© contributeurs OpenStreetMap</a>
@@ -324,6 +325,8 @@ button:focus-visible{outline:2px solid var(--ac);outline-offset:3px}
 #needle{transform-origin:20px 20px}
 #tiltBtn{position:absolute;right:14px;top:calc(env(safe-area-inset-top) + 180px);width:48px;height:48px;border-radius:50%;background:var(--panel);border:2px solid var(--line);font-family:Orbitron;font-size:13px;padding:0}
 #tiltBtn.on{border-color:var(--cy);color:var(--cy);box-shadow:0 0 12px #36e6ff88}
+#zoomB{position:absolute;right:14px;top:calc(env(safe-area-inset-top) + 296px);display:grid;gap:6px}
+#zoomB button{width:48px;height:44px;border-radius:14px;background:var(--panel);border:2px solid var(--line);font-size:24px;font-weight:700;line-height:1;padding:0}
 #betaBtn{position:absolute;right:10px;top:calc(env(safe-area-inset-top) + 238px);width:56px;min-height:48px;border-radius:14px;background:var(--panel);border:2px solid var(--line);font-family:Orbitron;font-size:11px;line-height:1.2;display:grid;place-content:center;padding:4px 0}
 #betaBtn small{font-family:'Exo 2';font-size:10px;color:var(--dim)}
 #betaBtn.on{border-color:var(--ac);color:var(--ac);box-shadow:0 0 14px #c6ff3a88}
@@ -640,7 +643,9 @@ function drawArena(c,x,y,t,A){
  c.fillStyle=col;for(let k=0;k<A.st;k++){const sx=(k-(A.st-1)/2)*10;c.beginPath();for(let q=0;q<10;q++){const a=q*Math.PI/5-Math.PI/2,r=q%2?2:4.5;c.lineTo(sx+Math.cos(a)*r,22+Math.sin(a)*r)}c.fill()}
  c.restore();
 }
-const sprCv=$('#spr');let TILT=Math.min(.79,Math.max(0,+S.tilt||0)),TT=null,lastCss='';
+const sprCv=$('#spr');let ZOOM=Math.min(2.2,Math.max(.45,+S.zoom||1)),ZK=Math.pow(ZOOM,.6);
+function setZoom(z){ZOOM=Math.min(2.2,Math.max(.45,z));ZK=Math.pow(ZOOM,.6);S.zoom=ZOOM}
+let TILT=Math.min(.79,Math.max(0,+S.tilt||0)),TT=null,lastCss='';
 const LAST={rels:[],ars:[],wild:[]};
 function view(){const W=sprCv.clientWidth,H=sprCv.clientHeight,a=TILT,D=H*1.1,PY=H*(.5+.14*a/.79),cs=Math.cos(a),sn=Math.sin(a);
  const top=a<.005?PY:PY*D/(D*cs-PY*sn),Y=H-PY,bot=a<.005?Y:Y*D/(D*cs+Y*sn),half=Math.max(W/2,(W/2)*(D+top*sn)/D);
@@ -655,8 +660,8 @@ function drawMap(t){
  c.fillStyle='#120a24';c.fillRect(0,0,gw,gh);
  const cr=Math.cos(ROT),sr=Math.sin(ROT);
  let x0=1e12,y0=1e12,x1=-1e12,y1=-1e12;
- for(const [lx,ly] of [[-ox0,-oy0],[gw-ox0,-oy0],[-ox0,gh-oy0],[gw-ox0,gh-oy0]]){const wx=P.x+lx*cr+ly*sr,wy=P.y-lx*sr+ly*cr;x0=Math.min(x0,wx);x1=Math.max(x1,wx);y0=Math.min(y0,wy);y1=Math.max(y1,wy)}
- c.save();c.translate(ox0,oy0);c.rotate(ROT);c.translate(-P.x,-P.y);
+ for(const [lx,ly] of [[-ox0,-oy0],[gw-ox0,-oy0],[-ox0,gh-oy0],[gw-ox0,gh-oy0]]){const wx=P.x+(lx*cr+ly*sr)/ZOOM,wy=P.y+(-lx*sr+ly*cr)/ZOOM;x0=Math.min(x0,wx);x1=Math.max(x1,wx);y0=Math.min(y0,wy);y1=Math.max(y1,wy)}
+ c.save();c.translate(ox0,oy0);c.scale(ZOOM,ZOOM);c.rotate(ROT);c.translate(-P.x,-P.y);
  const tn=Date.now(),rels=[],ars=[],inB=(x,y)=>x>x0-60&&x<x1+60&&y>y0-60&&y<y1+60;
  if(gps&&REAL){c.drawImage(REAL.cv,REAL.x0,REAL.y0,REAL.size,REAL.size);
   for(const p of REAL.pois)if(inB(p.x,p.y)){if(p.arena)ars.push(realArena(p));else rels.push({x:p.x,y:p.y,key:'o'+p.id,name:p.name,s:p.id%97})}
@@ -677,7 +682,7 @@ function drawMap(t){
  c.restore();
  /* objets debout, projetés en perspective */
  const s2=fit(sprCv).c;s2.clearRect(0,0,W,H);
- const SC=(x,y)=>{const dx=x-P.x,dy=y-P.y,rx=dx*cr-dy*sr,ry=dx*sr+dy*cr,f=V.D/(V.D-ry*V.sn);return[W/2+rx*f,V.PY+ry*V.cs*f,f]};
+ const SC=(x,y)=>{const dx=x-P.x,dy=y-P.y,rx=(dx*cr-dy*sr)*ZOOM,ry=(dx*sr+dy*cr)*ZOOM,f=V.D/(V.D-ry*V.sn);return[W/2+rx*f,V.PY+ry*V.cs*f,f*ZK]};
  const vis=p=>p[2]>0&&p[0]>-90&&p[0]<W+90&&p[1]>-140&&p[1]<H+90;
  const items=[];
  {const wbA=wbArena();if(wbA&&dist(P.x,P.y,wbA.x,wbA.y)<2500)ars.push(wbA)}const bpos=basePos();LAST.base=null;
@@ -696,11 +701,11 @@ function drawMap(t){
   s2.fillStyle='rgba(0,0,0,.45)';s2.beginPath();s2.ellipse(0,20,15,5,0,0,7);s2.fill();
   if(s.rar>=2){s2.strokeStyle=RAR[s.rar].col;s2.globalAlpha=.5+.4*Math.sin(t*4);s2.lineWidth=2;s2.beginPath();s2.ellipse(0,20,24,8,0,0,7);s2.stroke();s2.globalAlpha=1}
   drawCreature(s2,s,0,-4,inR?17:15,t,false)}]));
- items.push([[W/2,V.PY,1],()=>drawPlayer(s2,t,0,0)]);
+ items.push([[W/2,V.PY,ZK],()=>drawPlayer(s2,t,0,0)]);
  if(S.drone){const dp=SC(DR.x,DR.y);items.push([dp,()=>drawDrone(s2,t)]);DR.scr=dp}
  if(S.drone&&DR.st==='work'&&DR.tg&&DR.scr){const tp=SC(DR.tg.x,DR.tg.y),dp=DR.scr,kk=Math.min(1.35,dp[2]);items.push([[tp[0],tp[1]+.01,tp[2]],()=>{}]);
   DR.beam=[dp[0],dp[1]-34*kk,tp[0],tp[1]-(DR.tg.k==='mon'?8:14)*Math.min(1.35,tp[2])]}else DR.beam=null;
- items.sort((a,b)=>a[0][1]-b[0][1]).forEach(([p,fn])=>{if(!vis(p))return;s2.save();s2.translate(p[0],p[1]);const k=Math.min(1.35,p[2]);s2.scale(k,k);fn();s2.restore()});
+ items.sort((a,b)=>a[0][1]-b[0][1]).forEach(([p,fn])=>{if(!vis(p))return;s2.save();s2.translate(p[0],p[1]);const k=Math.min(1.35*ZK,p[2]);s2.scale(k,k);fn();s2.restore()});
  envOverlay(s2,W,H,t);
  if(bpos&&LAST.base&&!vis(LAST.base)){const dx=bpos.x-P.x,dy=bpos.y-P.y,rx=dx*cr-dy*sr,ry=dx*sr+dy*cr,a=Math.atan2(ry*V.cs,rx),ax=W/2+Math.cos(a)*(W/2-34),ay=V.PY+Math.sin(a)*Math.min(V.PY-140,H-V.PY-130);
   s2.save();s2.translate(ax,ay);s2.fillStyle='rgba(18,10,36,.85)';s2.beginPath();s2.arc(0,0,22,0,7);s2.fill();s2.strokeStyle='#36e6ff';s2.lineWidth=2;s2.stroke();s2.rotate(a);s2.fillStyle='#36e6ff';s2.beginPath();s2.moveTo(30,0);s2.lineTo(21,-7);s2.lineTo(21,7);s2.closePath();s2.fill();s2.restore();
@@ -958,12 +963,12 @@ function setTilt(a){TILT=Math.max(0,Math.min(.79,a));S.tilt=TILT;tiltUI()}
 function tiltUI(){const b=$('#tiltBtn');b.textContent=TILT>.05?'3D':'2D';b.classList.toggle('on',TILT>.05)}
 $('#tiltBtn').onclick=()=>{TT=TILT>.3?0:.79;toast(TT?'Vue 3D : tu vois plus loin devant · glisse 2 doigts vers le haut ou le bas pour régler':'Vue de dessus')};
 sprCv.addEventListener('pointerdown',e=>{PT.set(e.pointerId,{x:e.clientX,y:e.clientY});try{sprCv.setPointerCapture(e.pointerId)}catch(_){}
- if(PT.size===2){pd=null;TT=null;const v=[...PT.values()];tl={y:(v[0].y+v[1].y)/2,a:TILT};return}
+ if(PT.size===2){pd=null;TT=null;const v=[...PT.values()];tl={y:(v[0].y+v[1].y)/2,a:TILT,d:Math.max(20,dist(v[0].x,v[0].y,v[1].x,v[1].y)),z:ZOOM};return}
  if(PT.size>2)return;
  const b=sprCv.getBoundingClientRect(),V=view(),cx=b.left+V.W/2,cy=b.top+V.PY;
  pd={x:e.clientX,y:e.clientY,cx,cy,a:Math.atan2(e.clientY-cy,e.clientX-cx),r:ROT,drag:false}});
 sprCv.addEventListener('pointermove',e=>{if(PT.has(e.pointerId))PT.set(e.pointerId,{x:e.clientX,y:e.clientY});
- if(tl&&PT.size>=2){const v=[...PT.values()],y=(v[0].y+v[1].y)/2;setTilt(tl.a+(tl.y-y)*.006);return}
+ if(tl&&PT.size>=2){const v=[...PT.values()],y=(v[0].y+v[1].y)/2,d=dist(v[0].x,v[0].y,v[1].x,v[1].y),r=d/tl.d;setZoom(tl.z*r);if(Math.abs(r-1)<.12)setTilt(tl.a+(tl.y-y)*.006);return}
  if(!pd)return;
  if(!pd.drag&&dist(pd.x,pd.y,e.clientX,e.clientY)>14){pd.drag=true;if(compass){compass=false;heading=null}}
  if(pd.drag){ROT=pd.r+Math.atan2(e.clientY-pd.cy,e.clientX-pd.cx)-pd.a;compassUI()}});
@@ -972,7 +977,7 @@ sprCv.addEventListener('pointercancel',e=>{ptUp(e);pd=null});
 sprCv.addEventListener('pointerup',e=>{ptUp(e);if(!pd)return;const o=pd;pd=null;if(o.drag)return;
  const b=sprCv.getBoundingClientRect(),V=view(),sx=e.clientX-b.left,sy=e.clientY-b.top;
  // 1) objets touchés à l'écran (créatures, arènes, relais)
- let best=null;const chk=(p,yo,rad,o)=>{if(!(p[2]>0))return;const k=Math.min(1.35,p[2]),d=dist(sx,sy,p[0],p[1]-yo*k)/(rad*k+10);if(d<1&&(!best||d<best.d))best={d,o}};
+ let best=null;const chk=(p,yo,rad,o)=>{if(!(p[2]>0))return;const k=Math.min(1.35*ZK,p[2]),d=dist(sx,sy,p[0],p[1]-yo*k)/(rad*k+10);if(d<1&&(!best||d<best.d))best={d,o}};
  LAST.wild.forEach(({w,p})=>chk(p,6,28,{w}));if(LAST.base)chk(LAST.base,30,44,{base:1});LAST.ars.forEach(({A,p})=>chk(p,40,34,{A}));LAST.rels.forEach(({r,p})=>chk(p,10,24,{r}));
  if(best){const o=best.o;
   if(o.w){goTo(o.w);return}
@@ -986,9 +991,11 @@ sprCv.addEventListener('pointerup',e=>{ptUp(e);if(!pd)return;const o=pd;pd=null;
  if(gps){toast('Marche pour te déplacer');return}
  const X=sx-V.W/2,Y=sy-V.PY,ry=Y*V.D/(V.D*V.cs+Y*V.sn),f=V.D/(V.D-ry*V.sn),rx=X/f,cs=Math.cos(ROT),sn=Math.sin(ROT);
  if(!(f>0))return;
- P.tx=P.x+rx*cs+ry*sn;P.ty=P.y-rx*sn+ry*cs;P.goal=null;$('#hint').hidden=true;
+ P.tx=P.x+(rx*cs+ry*sn)/ZOOM;P.ty=P.y+(-rx*sn+ry*cs)/ZOOM;P.goal=null;$('#hint').hidden=true;
 });
 tiltUI();
+sprCv.addEventListener('wheel',e=>{e.preventDefault();setZoom(ZOOM*Math.exp(-e.deltaY*.0015));save()},{passive:false});
+$('#zIn').onclick=()=>{setZoom(ZOOM*1.25);save()};$('#zOut').onclick=()=>{setZoom(ZOOM/1.25);save()};
 function betaUI(){const b=$('#betaBtn');b.classList.toggle('on',!!S.beta);b.setAttribute('aria-pressed',S.beta?'true':'false')}
 $('#betaBtn').onclick=()=>{S.beta=!S.beta;save();betaUI();near();toast(S.beta?'Mode bêta activé : plus de limite de portée':'Mode bêta désactivé')};
 betaUI();
