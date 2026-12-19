@@ -1386,7 +1386,7 @@ function draw3D(t){const S3=T3,cv=$('#r3d'),w=cv.clientWidth,h=cv.clientHeight;i
  let bs=bu.base*(1+warnk*.18+(RD.big&&t-RD.big<.3?.12:0));
  if(RD.ph==='win'){const k=Math.min(1,(t-(RD.endT||t))/1.1);bs*=1-k;S3.cap.visible=k>.5;S3.cap.position.set(0,.6+Math.abs(Math.sin(t*3))*.35*(1-k),-1.4);S3.cap.rotation.y=t*2}else S3.cap.visible=false;
  B.scale.setScalar(Math.max(.001,bs));
- bu.mats.forEach(m=>{m.emissive.set(warnk>0?'#ff3b5c':bu.s.c1);m.emissiveIntensity=.1+hitk*1.3+warnk*.7});
+ bu.mats.forEach(m=>{m.emissive.set(warnk>0||RD.enr?'#ff3b5c':bu.s.c1);m.emissiveIntensity=.1+hitk*1.3+warnk*.7+(RD.enr?.25+.15*Math.sin(t*6):0)});
  if(RD.T[RD.lead]&&RD.T[RD.lead].hp<=0&&RD.T.some(m=>m.hp>0))layoutTeam();
  RD.T.concat(RD.AL||[]).forEach((m,k)=>{const o=m.obj;if(!o)return;const ko=m.hp<=0,hurt=m.ouch&&t-m.ouch<.35,u=o.userData;anim3(o,t+k*1.3);
   {const q=.12;u.cx=(u.cx??u.x)+(u.x-(u.cx??u.x))*q;u.cz=(u.cz??u.z0)+(u.z0-(u.cz??u.z0))*q;u.cs=(u.cs??u.sc??.5)+((u.sc??.5)-(u.cs??u.sc??.5))*q;o.scale.setScalar(u.cs)}
@@ -1452,7 +1452,8 @@ function drawRaidHud(t){const {c,w,h:H}=fit($('#raidCv'));c.clearRect(0,0,w,H);c
   if(!isL&&!m.ally){c.fillStyle='rgba(255,255,255,.25)';c.fillRect(bx,by+8,bw,3);c.fillStyle='#ff4fa3';c.fillRect(bx,by+8,bw*Math.min(1,(m.sk||0)/100),3)}});
  /* annonce de l'attaque du boss */
  if(f&&RD.warn){const tx=A.sp.name.toUpperCase()+' UTILISE '+SK[A.sp.id].u.n.toUpperCase()+' !';c.font=font('800',13);const tw=Math.min(w-20,c.measureText(tx).width+22),y=H*.6;c.fillStyle='rgba(20,14,40,.72)';rr(c,w-tw-6,y,tw,26,8);c.fill();c.fillStyle='#ffffff';c.textAlign='right';c.fillText(fitTxt(tx,tw-20),w-16,y+18);
-  if(RD.tg){c.fillStyle='#ff4f5c';c.font=font('800',12);c.fillText('vise '+RD.tg.s.name+' · BOUCLIER !',w-16,y+44)}}
+  c.fillStyle='#ff4f5c';c.font=font('800',12);c.fillText(RD.aoe?'TOUTE L\'ÉQUIPE · BOUCLIER !':RD.tg?'vise '+RD.tg.s.name+' · BOUCLIER !':'',w-16,y+44)}
+ if(f&&RD.enr){c.fillStyle='#ff3b5c';c.font=font('900',13,'Orbitron,sans-serif');c.textAlign='center';c.globalAlpha=.6+.4*Math.sin(t*8);c.fillText('ENRAGÉ',w/2,y0+122);c.globalAlpha=1}
  /* boutons de compétence + changement */
  if(lead&&(f||RD.ph==='count')){const K=SK[lead.s.id],cx=w/2,cy=H-92,r=36,sk=Math.min(100,lead.sk||0),rdy=ultReady(lead),col=TCOL(lead.s.type);
   c.fillStyle='rgba(30,20,50,.6)';c.beginPath();c.arc(cx,cy,r+6,0,7);c.fill();
@@ -1474,14 +1475,14 @@ function drawRaidHud(t){const {c,w,h:H}=fit($('#raidCv'));c.clearRect(0,0,w,H);c
 
 /* ---------- Raids : fiche d'arène + écran de combat ---------- */
 let RD=null,AS=null;
-const BHP=[0,700,1500,2800,4500,7000],DIFF=['','Facile','Normal','Difficile','Expert','Légendaire'];
+const BHP=[0,1300,3200,7000,12000,19000],DIFF=['','Facile','Normal','Difficile','Expert','Légendaire'];
 function team(boss){return S.mons.filter(m=>!busy(m.u)).map(m=>{const s=MV(m),pw=power(m),adv=advOf(s).includes(boss.type);return{s,q:m.q,pw,adv,sc:pw*(adv?1.5:1),mon:m}}).sort((a,b)=>b.sc-a.sc).slice(0,3)}
 function openArena(A){AS=A;P.tx=null;P.goal=null;$('#arS').hidden=false;renderArena()}
 function renderArena(){if(!AS)return;const A=AS=AS.world?(wbArena()||AS):raidInfo(AS.key,AS.seed,AS.x,AS.y,AS.name),T=team(A.sp),go=$('#arGo');
  $('#arName').textContent=A.name||'Arène de raid';
  $('#arBoss').innerHTML='';const b=document.createElement('span');b.textContent=A.sp.name;b.style.color=A.sp.c1;b.style.fontWeight='800';
  $('#arBoss').append(b,document.createTextNode(' · '+'★'.repeat(A.st)+' '+DIFF[A.st]+' · type '+A.sp.type));
- $('#arInfo').textContent=A.done?'Arène vaincue ! Nouveau boss dans '+mmss(A.left)+'.':'Boss présent encore '+mmss(A.left)+'. Bats-le en 60 secondes pour gagner '+(200*A.st)+' XP, des capsules et le droit de le capturer.';
+ $('#arInfo').textContent=A.done?'Arène vaincue ! Nouveau boss dans '+mmss(A.left)+'.':'Boss présent encore '+mmss(A.left)+'. Bats-le en 60 secondes (il s\'enrage sous 30 % de vie) pour gagner '+(200*A.st)+' XP, des capsules et le droit de le capturer.';
  if(!T.length){$('#arTeamTxt').textContent='Capture au moins un Nexoïde disponible pour former ton équipe.';$('#arTeam').innerHTML=''}
  else{const adv=T.filter(x=>x.adv).length;$('#arTeamTxt').textContent='Ton équipe ('+T.length+'/3)'+(adv?' · ▲ = avantage de type contre '+A.sp.type:'');
   $('#arTeam').innerHTML=T.map((m,k)=>`<button data-k="${k}" tabindex="-1"><canvas></canvas>${m.s.name}${m.adv?' ▲':''}<br><span class="qb" style="color:${qCol(m.q)}">${m.q} %</span></button>`).join('');
@@ -1495,7 +1496,8 @@ function drawArPrev(t){if(!AS)return;const {c,w,h:H}=fit($('#arCv'));c.clearRect
 $('#arGo').onclick=()=>{if(!AS)return;const A=AS;$('#arS').hidden=true;AS=null;startRaid(A)};
 $('#arClose').onclick=()=>{$('#arS').hidden=true;AS=null;if(DUO.rinv){duoTx({t:'rcx'});DUO.rinv=null;DUO.ally=null}};
 function startRaid(A){const T=team(A.sp).map(m=>Object.assign(m,{hp:100}));if(!T.length||A.done)return;
- RD={A,T,ph:'count',t0:now(),hp:Math.round(BHP[A.st]*(A.world?1.6:1)),max:Math.round(BHP[A.st]*(A.world?1.6:1)),fl:[],hit:-9,sh:0,shCd:0,warn:0,boost:!!S.boostOn,cards:[]};RD.q=[];RD.dots=[];RD.T.forEach(m=>{m.sk=15+Math.random()*20;m.nextA=0;m.bcd=now()+5+Math.random()*3});
+ const tpw=T.reduce((x,m)=>x+m.pw,0),pk=Math.min(3.2,Math.max(1,Math.pow(tpw/[0,80,120,170,200,220][A.st],2))),bhp=Math.round(BHP[A.st]*(A.world?1.6:1)*pk/50)*50;
+ RD={A,T,ph:'count',t0:now(),pk,tpw,hp:bhp,max:bhp,fl:[],hit:-9,sh:0,shCd:0,warn:0,boost:!!S.boostOn,cards:[]};RD.q=[];RD.dots=[];RD.T.forEach(m=>{m.sk=15+Math.random()*20;m.nextA=0;m.bcd=now()+5+Math.random()*3});
  if(DUO.rinv&&DUO.ally&&DUO.rinv.key===A.key&&duoOn()&&!A.world){RD.AL=allyMons(A);RD.hp=RD.max=Math.round(RD.max*1.8);RD.duo=1;duoTx({t:'rgo',ph:'wait',hp:RD.hp,max:RD.max,left:60});toast('Raid à deux avec '+(DUO.pn||'ton partenaire')+' : boss renforcé')}else if(DUO.rinv){duoTx({t:'rcx'});DUO.rinv=null;DUO.ally=null}
  if(S.boostOn){S.boostOn=false;save()}
  $('#raid').hidden=false;music('raid');raidUI();
@@ -1782,12 +1784,14 @@ function raidStep(t){const A=RD.A;
  if(RD.AL){for(const m of RD.AL){m.sk=Math.min(100,(m.sk||0)+dt*3);if(t>=m.nextA){m.nextA=t+.5+Math.random()*.3;memberHit(m);if(!RD||RD.ph!=='fight')return}if(ultReady(m)){castSkill(m,true);if(!RD||RD.ph!=='fight')return}if(baseReady(m)){castSkill(m,false);if(!RD||RD.ph!=='fight')return}}
   if(t>(RD.dsT||0)){RD.dsT=t+1;duoTx({t:'rst',ph:'fight',hp:RD.hp,max:RD.max,left:Math.max(0,Math.ceil(RD.end-t))})}}
  if(S.autoRaid){for(const m of alive()){if(t>=m.nextA){m.nextA=t+.42+Math.random()*.25;memberHit(m);if(!RD||RD.ph!=='fight')return}if(ultReady(m)){castSkill(m,true);if(!RD||RD.ph!=='fight')return}if(baseReady(m)){castSkill(m,false);if(!RD||RD.ph!=='fight')return}}
-  if(RD.warn&&!RD.autoSh){RD.autoSh=1;if(Math.random()<.7)RD.sh=RD.warn+.3}}
- if(!RD.warn&&t>=RD.nextAtk&&t>=(RD.stun||0)){RD.warn=t+1.1;RD.tg=alive()[Math.floor(Math.random()*alive().length)]}
+  if(RD.warn&&!RD.autoSh){RD.autoSh=1;if(Math.random()<.5)RD.sh=RD.warn+.3}}
+ if(!RD.enr&&RD.hp<RD.max*.3&&!RD.pvp){RD.enr=1;const w=$('#raidCv').clientWidth,H=$('#raidCv').clientHeight;RD.fl.push({x:w/2,y:H*.5,txt:'BOSS ENRAGÉ !',col:'#ff3b5c',t});sfx('spec');if(T3)T3.shake=.8}
+ if(!RD.warn&&t>=RD.nextAtk&&t>=(RD.stun||0)){RD.warn=t+(A.st>=4?.95:1.1);RD.aoe=A.st>=3&&Math.random()<(RD.enr?.4:.25);RD.tg=RD.aoe?null:alive()[Math.floor(Math.random()*alive().length)]}
  if(RD.warn&&t>=RD.warn){const ok=RD.sh>=RD.warn&&RD.sh-.7<=RD.warn,w=$('#raidCv').clientWidth,H=$('#raidCv').clientHeight,m=RD.tg;
   if(ok||RD.guard){if(!ok)RD.guard=0;RD.fl.push({x:w/2,y:H*.62,txt:'Bloqué !',col:'#36e6ff',t});sfx('coin')}
-  else if(m){const d=Math.round((22+A.st*6)*(m.mon&&m.mon.eq==='eqD'?.7:1));m.hp=Math.max(0,m.hp-d);m.ouch=t;if(RD.three)fxWave(m);RD.fl.push({x:w/2,y:H*.66,txt:m.s.name+' -'+d,col:'#ff3b5c',t});sfx('ouch');if(m.hp<=0)RD.fl.push({x:w/2,y:H*.6,txt:m.s.name+' K.O.',col:'#ff3b5c',t:t+.3})}
-  RD.warn=0;RD.autoSh=0;RD.nextAtk=t+2.2+Math.random()*2;
+  else{const base=(30+A.st*12)*(RD.enr?1.35:1),hit=(m,k)=>{const d=Math.round(base*k*(m.mon&&m.mon.eq==='eqD'?.7:1));m.hp=Math.max(0,m.hp-d);m.ouch=t;if(RD.three)fxWave(m);RD.fl.push({x:w/2+(Math.random()-.5)*120,y:H*.66,txt:m.s.name+' -'+d,col:'#ff3b5c',t});if(m.hp<=0)RD.fl.push({x:w/2,y:H*.6,txt:m.s.name+' K.O.',col:'#ff3b5c',t:t+.3})};
+   if(RD.aoe){alive().forEach(m=>hit(m,.55));RD.fl.push({x:w/2,y:H*.56,txt:'ATTAQUE DE ZONE !',col:'#ff9d3a',t});if(T3)T3.shake=.7}else if(m)hit(m,1);sfx('ouch')}
+  RD.warn=0;RD.autoSh=0;RD.aoe=0;RD.nextAtk=t+(Math.max(1.1,2-A.st*.15)+Math.random()*1.4)*(RD.enr?.7:1);
   if(!alive().length)raidEnd(false,'Ton équipe est K.O. Active le bouclier juste avant que l\'anneau rouge se referme.')}
 }
 function drawRaid(t){
