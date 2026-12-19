@@ -784,7 +784,7 @@ function drawMap(t){
  for(const n of nestsNear(P.x,P.y,900*M)){const p=SC(n.x,n.y);if(p[2]>0){const rx=n.r*ZOOM*p[2]/ZK;if(rx<2500){s2.fillStyle=TCOL(n.ty);s2.globalAlpha=.1;s2.beginPath();s2.ellipse(p[0],p[1],rx,rx*V.cs,0,0,7);s2.fill();s2.globalAlpha=.55;s2.setLineDash([8,8]);s2.strokeStyle=TCOL(n.ty);s2.lineWidth=2;s2.stroke();s2.setLineDash([]);s2.globalAlpha=1}}items.push([p,()=>drawNest(s2,t,n)])}
  DUO.pings=DUO.pings.filter(pg=>now()-pg.t<90);for(const pg of DUO.pings)items.push([SC(pg.x,pg.y),()=>drawPing(s2,t,pg)]);
  {const wbA=wbArena();if(wbA&&dist(P.x,P.y,wbA.x,wbA.y)<2500)ars.push(wbA)}const bpos=basePos();LAST.base=null;
- if(bpos){const p=SC(bpos.x,bpos.y);LAST.base=p;items.push([p,()=>{drawBase(s2,t,1);s2.font='800 11px Orbitron,sans-serif';const tw=s2.measureText('MA BASE').width+14;s2.fillStyle='rgba(18,10,36,.85)';rr(s2,-tw/2,-96,tw,20,10);s2.fill();s2.fillStyle='#36e6ff';s2.textAlign='center';s2.fillText('MA BASE',0,-82)}]);
+ if(bpos){const p=SC(bpos.x,bpos.y);LAST.base=p;items.push([p,()=>{drawBase(s2,t,.6);s2.font='800 10px Orbitron,sans-serif';const tw=s2.measureText('MA BASE').width+12;s2.fillStyle='rgba(18,10,36,.85)';rr(s2,-tw/2,-62,tw,18,9);s2.fill();s2.fillStyle='#36e6ff';s2.textAlign='center';s2.fillText('MA BASE',0,-49)}]);
   (S.base.res||[]).forEach((u,i)=>{const m=S.mons.find(x=>x.u===u);if(!m)return;const a=t*.4+i*2.1,rp=SC(bpos.x+Math.cos(a)*70,bpos.y+Math.sin(a)*40);items.push([rp,()=>{s2.fillStyle='rgba(0,0,0,.4)';s2.beginPath();s2.ellipse(0,14,10,3,0,0,7);s2.fill();drawCreature(s2,SP[m.sp],0,-2,11,t+i,false)}])})}
  LAST.rels=rels.map(r=>({r,p:SC(r.x,r.y)}));LAST.ars=ars.map(A=>({A,p:SC(A.x,A.y)}));LAST.wild=wild.map(w=>({w,p:SC(w.x,w.y)}));
  LAST.rels.forEach(({r,p})=>items.push([p,()=>drawRel(s2,0,0,t+r.s*.13,(S.rel[r.key]||0)>tn)]));
@@ -799,8 +799,8 @@ function drawMap(t){
   s2.fillStyle='rgba(0,0,0,.45)';s2.beginPath();s2.ellipse(0,20,15,5,0,0,7);s2.fill();
   if(s.rar>=2){s2.strokeStyle=RAR[s.rar].col;s2.globalAlpha=.5+.4*Math.sin(t*4);s2.lineWidth=2;s2.beginPath();s2.ellipse(0,20,24,8,0,0,7);s2.stroke();s2.globalAlpha=1}
   drawCreature(s2,s,0,-4,inR?17:15,t,false)}]));
- items.push([[W/2,V.PY,ZK],()=>drawPlayer(s2,t,0,0)]);
- const mw=duoTick(Math.min(.1,t-(LAST.dt0||t)));LAST.dt0=t;let mp=null;if(mw){mp=SC(mw.x,mw.y);items.push([mp,()=>drawMate(s2,t)])}
+ items.push([[W/2,V.PY,ZK],()=>{s2.scale(.72,.72);drawPlayer(s2,t,0,0)}]);
+ const mw=duoTick(Math.min(.1,t-(LAST.dt0||t)));LAST.dt0=t;let mp=null;if(mw){mp=SC(mw.x,mw.y);items.push([mp,()=>{s2.scale(.72,.72);drawMate(s2,t)}])}
  if(S.drone){const dp=SC(DR.x,DR.y);items.push([dp,()=>drawDrone(s2,t)]);DR.scr=dp}
  if(S.drone&&DR.st==='work'&&DR.tg&&DR.scr){const tp=SC(DR.tg.x,DR.tg.y),dp=DR.scr,kk=Math.min(1.35,dp[2]);items.push([[tp[0],tp[1]+.01,tp[2]],()=>{}]);
   DR.beam=[dp[0],dp[1]-34*kk,tp[0],tp[1]-(DR.tg.k==='mon'?8:14)*Math.min(1.35,tp[2])]}else DR.beam=null;
@@ -1093,7 +1093,7 @@ sprCv.addEventListener('pointerup',e=>{ptUp(e);if(!pd)return;const o=pd;pd=null;
  const b=sprCv.getBoundingClientRect(),V=view(),sx=e.clientX-b.left,sy=e.clientY-b.top;
  // 1) objets touchés à l'écran (créatures, arènes, relais)
  let best=null;const chk=(p,yo,rad,o)=>{if(!(p[2]>0))return;const k=Math.min(1.35*ZK,p[2]),d=dist(sx,sy,p[0],p[1]-yo*k)/(rad*k+10);if(d<1&&(!best||d<best.d))best={d,o}};
- LAST.wild.forEach(({w,p})=>chk(p,6,28,{w}));if(LAST.base)chk(LAST.base,30,44,{base:1});LAST.ars.forEach(({A,p})=>chk(p,40,34,{A}));LAST.rels.forEach(({r,p})=>chk(p,10,24,{r}));
+ LAST.wild.forEach(({w,p})=>chk(p,6,28,{w}));if(LAST.base)chk(LAST.base,20,30,{base:1});LAST.ars.forEach(({A,p})=>chk(p,40,34,{A}));LAST.rels.forEach(({r,p})=>chk(p,10,24,{r}));
  if(best){const o=best.o;
   if(o.w){goTo(o.w);return}
   if(o.base){openBase();return}
