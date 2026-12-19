@@ -1398,7 +1398,7 @@ function draw3D(t){const S3=T3,cv=$('#r3d'),w=cv.clientWidth,h=cv.clientHeight;i
    else if(ac.ty==='hop')o.position.y+=k*1.3;
    else{o.position.x=u.cx+(tx-u.cx)*k;o.position.z=u.cz+(tz-u.cz)*k;o.position.y+=ac.ty==='leap'?k*2.4:ac.ty==='swoop'?k*3:k*.4;
     if(ac.ty==='swoop')o.position.x+=Math.sin(q*Math.PI*2)*1.2;if(ac.ty==='spin')o.rotation.y=q*22;if(ac.ty==='dash'||ac.ty==='leap')o.rotation.y=Math.atan2(tx-u.cx,tz-u.cz)}}
-  u.mats.forEach(mm=>{mm.emissive.set(hurt?'#ff3b5c':u.s.c1);mm.emissiveIntensity=hurt?1.6:.1;mm.transparent=ko;mm.opacity=ko?.35:1})});
+  const ak=m.atkT?Math.max(0,1-(t-m.atkT)/.35):0;u.mats.forEach(mm=>{mm.emissive.set(hurt?'#ff3b5c':u.s.c1);mm.emissiveIntensity=hurt?1.6:.1+ak*.9;mm.transparent=ko;mm.opacity=ko?.35:1})});
  const tg=RD.tg&&RD.tg.obj;S3.warn.visible=!!(warnk>0&&tg);if(S3.warn.visible){S3.warn.scale.setScalar(2.4-warnk*1.6);S3.warn.position.set(tg.position.x,.12,tg.position.z);S3.warn.material.opacity=.4+.6*warnk}
  S3.shield.visible=RD.sh>t||!!RD.guard;S3.rings.forEach((rg,k)=>rg.rotation.z=t*.25*(k%2?1:-1));
  S3.fx=S3.fx.filter(f=>{const u=(t-f.t0)/f.d;if(u>=1){S3.sc.remove(f.o);f.o.traverse(n=>{if(n.geometry)n.geometry.dispose();if(n.material)n.material.dispose()});if(f.end)f.end();return false}f.up(Math.max(0,u));return true});
@@ -1506,7 +1506,7 @@ $('#arGo').onclick=()=>{if(!AS)return;const A=AS;$('#arS').hidden=true;AS=null;s
 $('#arClose').onclick=()=>{$('#arS').hidden=true;AS=null;if(DUO.rinv){duoTx({t:'rcx'});DUO.rinv=null;DUO.ally=null}};
 function startRaid(A){const T=team(A.sp).map(m=>Object.assign(m,{hp:100}));if(!T.length||A.done)return;
  const tpw=T.reduce((x,m)=>x+m.pw,0),pk=Math.min(3.2,Math.max(1,Math.pow(tpw/[0,80,120,170,200,220][A.st],2))),bhp=Math.round(BHP[A.st]*(A.world?1.6:1)*pk/50)*50;
- RD={A,T,ph:'count',t0:now(),pk,tpw,hp:bhp,max:bhp,fl:[],hit:-9,sh:0,shCd:0,warn:0,boost:!!S.boostOn,cards:[]};RD.q=[];RD.dots=[];RD.T.forEach(m=>{m.sk=15+Math.random()*20;m.nextA=0;m.bcd=now()+5+Math.random()*3});
+ RD={A,T,ph:'count',t0:now(),pk,tpw,hp:bhp,max:bhp,fl:[],hit:-9,sh:0,shCd:0,warn:0,boost:!!S.boostOn,cards:[]};RD.q=[];RD.dots=[];RD.T.forEach((m,k)=>{m.sk=15+Math.random()*20;m.nextA=now()+3.8+k*.45;m.bcd=now()+5+Math.random()*3});
  if(DUO.rinv&&DUO.ally&&DUO.rinv.key===A.key&&duoOn()&&!A.world){RD.AL=allyMons(A);RD.hp=RD.max=Math.round(RD.max*1.8);RD.duo=1;duoTx({t:'rgo',ph:'wait',hp:RD.hp,max:RD.max,left:60});toast('Raid à deux avec '+(DUO.pn||'ton partenaire')+' : boss renforcé')}else if(DUO.rinv){duoTx({t:'rcx'});DUO.rinv=null;DUO.ally=null}
  if(S.boostOn){S.boostOn=false;save()}
  $('#raid').hidden=false;music('raid');raidUI();
@@ -1731,7 +1731,7 @@ const mDmg=m=>m.pw*(m.adv?1.5:1)/1.5*(RD.boost?1.3:1)*buffK()*(1+.08*bm('train')
 function bossPt(){const w=$('#raidCv').clientWidth,H=$('#raidCv').clientHeight;return RD.three&&RD.bossScr?RD.bossScr:[w/2,H*.4]}
 const rlog=(txt,col)=>{if(!RD)return;RD.log=RD.log||[];RD.log.unshift({t:now(),txt,col:col||'#ffffff'});if(RD.log.length>3)RD.log.length=3};
 function hitBoss(dm,txt,col,x,y,quiet){if(!RD||RD.ph!=='fight')return;RD.hp=Math.max(0,RD.hp-dm);RD.hit=now();RD.dmgT=(RD.dmgT||0)+dm;if(quiet&&RD.three){RD.acc=(RD.acc||0)+dm;if(RD.hp<=0)raidEnd(true);return}const b=bossPt();RD.fl.push({x:x??b[0]+(Math.random()-.5)*80,y:(y??b[1]-20)+(x==null?(Math.random()-.5)*30:0),txt,col,t:now()});if(RD.hp<=0)raidEnd(true)}
-function memberHit(m,k){if(!RD||RD.ph!=='fight'||m.hp<=0)return;const crit=Math.random()<.12,dm=Math.round(mDmg(m)*(k||1)*(.85+Math.random()*.3)*(crit?1.3:1));
+function memberHit(m,k){if(!RD||RD.ph!=='fight'||m.hp<=0)return;m.atkT=now();const crit=Math.random()<.12,dm=Math.round(mDmg(m)*(k||1)*(.85+Math.random()*.3)*(crit?1.3:1));
  m.sk=Math.min(100,(m.sk||0)+4);if(RD.three)fxAtk(m,crit);sfx('hit');hitBoss(dm,(crit?'Critique ! ':'')+'-'+dm,crit?'#ffd23a':'#fff',undefined,undefined,!crit)}
 const baseReady=m=>m.hp>0&&now()>=(m.bcd||0),ultReady=m=>m.hp>0&&(m.sk||0)>=100;
 function castSkill(m,ult){if(!RD||RD.ph!=='fight'||m.hp<=0)return;const t=now(),S2=SK[m.s.id],e=ult?S2.u:S2.b;
@@ -1781,7 +1781,7 @@ $('#raidCv').addEventListener('pointerdown',e=>{if(!RD||RD.ph!=='fight')return;
  {const bt=(RD.btns||[]).find(o=>dist(x,y,o.x,o.y)<o.r+8);if(bt){bt.fn();return}}
  const card=(RD.cards||[]).find(r=>x>=r[0]&&x<=r[0]+r[2]&&y>=r[1]&&y<=r[1]+r[3]);
  if(card){const m=card[4],K=SK[m.s.id];if(ultReady(m))castSkill(m,true);else if(baseReady(m))castSkill(m,false);else if(m.hp>0)toast(m.s.name+' · '+K.b.n+' : '+effTxt(K.b)+' · Ultime '+K.u.n+' : '+effTxt(K.u)+' (jauge '+Math.floor(m.sk||0)+' %)');return}
- const bc=bossPt(),crit=dist(x,y,bc[0],bc[1])<R*.5,dm=Math.round(baseDmg()*(.85+Math.random()*.3)*(crit?1.3:1)),al=alive(),sh=al[Math.floor(Math.random()*al.length)];
+ const al=alive(),ld=RD.three&&RD.T[RD.lead]&&RD.T[RD.lead].hp>0?RD.T[RD.lead]:null,sh=ld||al[Math.floor(Math.random()*al.length)],bc=bossPt(),crit=dist(x,y,bc[0],bc[1])<R*.5,dm=Math.round((sh?mDmg(sh)*1.4:0)*(.85+Math.random()*.3)*(crit?1.3:1));
  if(sh){sh.sk=Math.min(100,(sh.sk||0)+6)}
  if(RD.three)fxAtk(sh,crit);sfx('hit');hitBoss(dm,(crit?'Critique ! ':'')+'-'+dm,crit?'#ffd23a':'#fff',x,y-10)});
 function raidStep(t){const A=RD.A;
@@ -1793,7 +1793,8 @@ function raidStep(t){const A=RD.A;
  skillStep(t);if(!RD||RD.ph!=='fight')return;
  if(RD.AL){for(const m of RD.AL){m.sk=Math.min(100,(m.sk||0)+dt*3);if(t>=m.nextA){m.nextA=t+1.2+Math.random()*.4;memberHit(m,2.3);if(!RD||RD.ph!=='fight')return}if(ultReady(m)){castSkill(m,true);if(!RD||RD.ph!=='fight')return}if(baseReady(m)){castSkill(m,false);if(!RD||RD.ph!=='fight')return}}
   if(t>(RD.dsT||0)){RD.dsT=t+1;duoTx({t:'rst',ph:'fight',hp:RD.hp,max:RD.max,left:Math.max(0,Math.ceil(RD.end-t))})}}
- if(S.autoRaid){for(const m of alive()){if(t>=m.nextA){m.nextA=t+1.15+Math.random()*.35;memberHit(m,2.4);if(!RD||RD.ph!=='fight')return}if(ultReady(m)){castSkill(m,true);if(!RD||RD.ph!=='fight')return}if(baseReady(m)){castSkill(m,false);if(!RD||RD.ph!=='fight')return}}
+ for(const m of alive()){if(t>=m.nextA){m.nextA=t+1.15+Math.random()*.35;memberHit(m,S.autoRaid?2.4:2);if(!RD||RD.ph!=='fight')return}}
+ if(S.autoRaid){for(const m of alive()){if(ultReady(m)){castSkill(m,true);if(!RD||RD.ph!=='fight')return}if(baseReady(m)){castSkill(m,false);if(!RD||RD.ph!=='fight')return}}
   if(RD.warn&&!RD.autoSh){RD.autoSh=1;if(Math.random()<.5)RD.sh=RD.warn+.3}}
  if(!RD.enr&&RD.hp<RD.max*.3&&!RD.pvp){RD.enr=1;const w=$('#raidCv').clientWidth,H=$('#raidCv').clientHeight;RD.fl.push({x:w/2,y:H*.5,txt:'BOSS ENRAGÉ !',col:'#ff3b5c',t});rlog('🔥 Le boss est enragé : il frappe plus vite et plus fort','#ff3b5c');sfx('spec');if(T3)T3.shake=.8}
  if(!RD.warn&&t>=RD.nextAtk&&t>=(RD.stun||0)){RD.warn=t+(A.st>=4?.95:1.1);RD.aoe=A.st>=3&&Math.random()<(RD.enr?.4:.25);RD.tg=RD.aoe?null:alive()[Math.floor(Math.random()*alive().length)]}
