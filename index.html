@@ -895,6 +895,13 @@ function pend(){const B=S.base,t=Date.now(),o={caps:0,items:0,neo:0};if(!B)retur
  if(bm('gen')){const P2=[0,6,4,2][bm('gen')]*60000;o.caps=Math.min([0,10,20,40][bm('gen')],Math.floor((t-B.t.gen)/P2))}
  if(bm('lab')){const P2=[0,20,15,10][bm('lab')]*60000;o.items=Math.min([0,3,6,10][bm('lab')],Math.floor((t-B.t.lab)/P2))}
  if(bm('hab')&&B.res.length){o.neo=Math.floor(Math.min(24,(t-B.t.hab)/3600000)*[0,10,20,30][bm('hab')]*B.res.length)}return o}
+function widgetCode(){const t=Date.now(),m36=v=>Math.floor(v/60000).toString(36),nm=n=>String(n).replace(/[|;~\s]/g,'').slice(0,12),inc=3+(S.inc||0);
+ const E=S.eggs.slice(0,inc).map(e=>e.km+'~'+Math.max(0,e.km-e.p).toFixed(1)).join(';'),Q=Math.max(0,S.eggs.length-inc);
+ const X=S.exp.slice(0,3).map(e=>{const m=S.mons.find(x=>x.u===e.u);return nm(m?MV(m).name:'Nexoïde')+'~'+m36(e.end)}).join(';');
+ let B='';if(S.base){const o=pend(),g=bm('gen'),l=bm('lab'),gm=[0,10,20,40][g],lm=[0,3,6,10][l],gf=g?S.base.t.gen+gm*[0,6,4,2][g]*60000:t,lf=l?S.base.t.lab+lm*[0,20,15,10][l]*60000:t;B='|B:'+o.caps+'~'+gm+'~'+m36(Math.max(t,gf))+'~'+o.items+'~'+lm+'~'+m36(Math.max(t,lf))}
+ return 'NEONOVA1|'+Math.floor(t/1000).toString(36)+'|'+S.lvl+'|'+Object.keys(S.caught).length+'|'+shN()+'|'+(S.neo||0)+'|E:'+E+'|Q:'+Q+'|X:'+X+B}
+async function sendWidget(){const c=widgetCode();try{if(navigator.share){await navigator.share({text:c});toast('Choisis « Claude » puis ton widget Néonova');return}}catch(e){if(e&&e.name==='AbortError')return}
+ try{await navigator.clipboard.writeText(c);toast('Copié ! Colle-le dans le widget (bouton ⬇)')}catch(e){prompt('Copie ce texte et colle-le dans le widget :',c)}}
 function baseCollect(){const B=S.base,o=pend(),t=Date.now(),got=[];
  if(o.caps){S.caps+=o.caps;got.push(o.caps+' capsules');const P2=[0,6,4,2][bm('gen')]*60000;B.t.gen=o.caps>=[0,10,20,40][bm('gen')]?t:B.t.gen+o.caps*P2}
  if(o.items){const g={};for(let i=0;i<o.items;i++){const r=Math.random();const k=r<.05?'hyp':r<.15?'boost':r<.35?'lure':r<.6?'chip':'sup';g[k]=(g[k]||0)+1;S.items[k]=(S.items[k]||0)+1}got.push(lootTxt(g));const P2=[0,20,15,10][bm('lab')]*60000;B.t.lab=o.items>=[0,3,6,10][bm('lab')]?t:B.t.lab+o.items*P2}
@@ -2063,7 +2070,7 @@ function renderInv(){
   const rows=[{k:'caps',n:'Capsule',d:'Capsule de capture standard.',cnt:S.caps}].concat(ITEMS.map(i=>Object.assign({cnt:S.items[i.k]||0},i)));
   B.innerHTML=(S.boostOn?'<p class="note" style="color:#b78bff">Booster de raid actif pour ton prochain raid.</p>':'')+rows.map(r=>`<div class="irow"><canvas data-k="${r.k}"></canvas><div><b>${r.n}</b><small>${r.d}</small></div><span class="n">${r.cnt}</span>${r.use?`<button data-k="${r.k}" ${r.cnt>0&&!(r.k==='boost'&&S.boostOn)?'':'disabled'}>Utiliser</button>`:''}</div>`).join('')+
    '<p class="note">Trouve des objets en envoyant tes Nexoïdes en expédition depuis les relais roses.</p>'+
-   `<div class="save"><h3 class="bh">Réglages, sauvegarde et rappels</h3><div class="r"><button id="svEco">${S.eco?'Mode batterie : activé':'Mode batterie : désactivé'}</button></div><p class="note">Mode batterie : carte moins animée, pas d'effets météo à l'écran, raids en 2D.</p><p class="note">Ta progression reste sur ce téléphone. Pour la transférer, copie ton code de sauvegarde et colle-le sur l'autre appareil.</p>
+   `<div class="save"><h3 class="bh">Réglages, sauvegarde et rappels</h3><div class="r"><button id="svWid">📲 Envoyer au widget Android</button></div><div class="r"><button id="svEco">${S.eco?'Mode batterie : activé':'Mode batterie : désactivé'}</button></div><p class="note">Mode batterie : carte moins animée, pas d'effets météo à l'écran, raids en 2D.</p><p class="note">Ta progression reste sur ce téléphone. Pour la transférer, copie ton code de sauvegarde et colle-le sur l'autre appareil.</p>
    <div class="r"><button id="svCopy">Copier mon code</button><button id="svNotif">${S.notif&&('Notification'in window)&&Notification.permission==='granted'?'Notifications activées':'Activer les notifications'}</button></div>
    <textarea id="svIn" placeholder="Colle ici un code de sauvegarde"></textarea><div class="r"><button id="svImp">Importer ce code</button></div></div>`;
   B.querySelectorAll('canvas[data-k]').forEach(cv=>{const {c,w,h:H}=fit(cv);itemIcon(c,cv.dataset.k,w/2,H/2,w*.36)});
@@ -2071,6 +2078,7 @@ function renderInv(){
   $('#svCopy').onclick=async()=>{const code=saveCode();try{await navigator.clipboard.writeText(code);toast('Code copié · colle-le sur ton autre appareil')}catch(e){$('#svIn').value=code;$('#svIn').select();toast('Copie automatique impossible : sélectionne le code dans la zone et copie-le')}};
   $('#svImp').onclick=()=>{const v=$('#svIn').value.trim();if(!v){toast('Colle d\'abord un code');return}let o;try{o=JSON.parse(decodeURIComponent(escape(atob(v))))}catch(e){toast('Code invalide');return}
    if(!impArm){impArm=1;$('#svImp').textContent='Touche encore : remplacer ma partie actuelle';return}try{localStorage.setItem('neonova-save',JSON.stringify(o))}catch(e){}toast('Sauvegarde importée · rechargement…');setTimeout(()=>location.reload(),800)};
+  $('#svWid').onclick=sendWidget;
   $('#svEco').onclick=()=>{S.eco=!S.eco;save();toast(S.eco?'Mode batterie activé':'Mode batterie désactivé');renderInv()};
   $('#svNotif').onclick=async()=>{if(!('Notification'in window)){toast('Notifications non disponibles ici');return}try{const r=await Notification.requestPermission();S.notif=r==='granted';save();toast(S.notif?'Rappels activés : expéditions, éclosions, base pleine, duo':'Notifications refusées');renderInv()}catch(e){toast('Notifications non disponibles ici')}};
  }
