@@ -1851,14 +1851,19 @@ $('#relGet').onclick=()=>{if(RS){useRel(RS.key,0,RS.name);renderRel()}};
 $('#relClose').onclick=()=>{$('#relS').hidden=true;RS=null};
 
 /* vente en masse */
-const MS={open:false,q:30,sh:'non',best:true,prime:true};let msArm=0;
+const MS=Object.assign({open:false,q:30,sh:'non',best:true,prime:true,auto:false},S.ms||{});S.ms=MS;let msArm=0;
+const msGap=()=>(10+Math.random()*5)*60000;
+function autoSell(){if(!MS.auto||intro)return;const t=Date.now();if(!S.msNext){S.msNext=t+msGap();save();return}if(t<S.msNext)return;
+ if(!$('#raid').hidden||!$('#cap').hidden){S.msNext=t+60000;return}
+ const n=doSell(true);S.msLast={t,n:n?n.n:0,g:n?n.g:0};S.msNext=t+msGap();save();if(!$('#inv').hidden&&invTab==='mon')renderInv()}
+setInterval(autoSell,15000);
 const sellVal=m=>3+SP[m.sp].rar*5+Math.floor(m.q/10)+(m.sh?20:0)+(m.evo?40:0)+Math.floor((m.lv||1)/2);
 function sellList(){const res=new Set((S.base&&S.base.res)||[]),best={};
  if(MS.best)for(const m of S.mons){const b=best[m.sp];if(!b||m.q>b.q)best[m.sp]=m}
  return S.mons.filter(m=>m.q<MS.q&&!busy(m.u)&&!res.has(m.u)&&!(MS.prime&&m.evo)&&!(MS.best&&best[m.sp]===m)&&(MS.sh==='tous'||(MS.sh==='non'?!m.sh:!!m.sh)))}
-function doSell(){const L=sellList();if(!L.length)return;let g=0,fr=0;const ids=new Set(L.map(m=>m.u));
+function doSell(auto){const L=sellList();if(!L.length)return null;let g=0,fr=0;const ids=new Set(L.map(m=>m.u));
  for(const m of L){g+=sellVal(m);S.frag[m.sp]=(S.frag[m.sp]||0)+5;fr+=5;if(m.eq)S.items[m.eq]=(S.items[m.eq]||0)+1}
- S.mons=S.mons.filter(m=>!ids.has(m.u));S.neo=(S.neo||0)+g;S.caps+=L.length;msArm=0;sfx('coin');save();hud();toast(L.length+' Nexoïde'+(L.length>1?'s vendus':' vendu')+' : +'+g+' ◆, +'+L.length+' capsules, +'+fr+' fragments');renderInv()}
+ S.mons=S.mons.filter(m=>!ids.has(m.u));S.neo=(S.neo||0)+g;S.caps+=L.length;msArm=0;sfx('coin');save();hud();toast((auto?'Transfert auto : ':'')+L.length+' Nexoïde'+(L.length>1?'s vendus':' vendu')+' : +'+g+' ◆, +'+L.length+' capsules, +'+fr+' fragments');if(!auto)renderInv();return{n:L.length,g}}
 /* inventaire */
 function openInv(){$('#inv').hidden=false;renderInv()}
 function renderInv(){
@@ -1869,20 +1874,23 @@ function renderInv(){
   if(!S.mons.length){B.innerHTML='<p class="note">Aucun Nexoïde pour l\'instant. Capture-en sur la carte !</p>';return}
   const L=S.mons.slice().sort(invSort==='q'?(a,b)=>b.q-a.q:invSort==='sp'?(a,b)=>a.sp-b.sp||b.q-a.q:(a,b)=>b.t-a.t);
   const SL=sellList(),sg=SL.reduce((a,m)=>a+sellVal(m),0);
-  const msH=`<div class="msell"><button class="mshead" id="msTog">${MS.open?'▾':'▸'} Vente en masse</button>${MS.open?`
+  const msH=`<div class="msell"><button class="mshead" id="msTog">${MS.open?'▾':'▸'} Vente en masse${MS.auto?' · <span style="color:#c6ff3a">AUTO</span>':''}</button>${MS.open?`
    <label class="msl">Rareté en dessous de <b id="msQv">${MS.q} %</b><input type="range" id="msQ" min="5" max="100" step="5" value="${MS.q}"></label>
    <div class="msrow"><span>Chromés ✦ :</span>${[['non','Garder'],['tous','Vendre aussi'],['oui','Seulement eux']].map(([k,l])=>`<button data-sh="${k}" class="${MS.sh===k?'on':''}">${l}</button>`).join('')}</div>
    <div class="msrow"><button data-o="best" class="${MS.best?'on':''}">Garder le meilleur de chaque espèce</button><button data-o="prime" class="${MS.prime?'on':''}">Garder les Prime</button></div>
    <p class="note" style="margin:6px 0">Toujours gardés : Nexoïdes en expédition et résidents de ta base. Les puces équipées te reviennent.</p>
+   <div class="msrow"><button id="msAuto" class="${MS.auto?'on':''}">${MS.auto?'✓ Transfert auto activé':'Transfert auto (toutes les 10–15 min)'}</button></div>
+   ${MS.auto?`<p class="note" style="margin:4px 0">Prochain transfert dans ${Math.max(0,Math.ceil(((S.msNext||t)-t)/60000))} min, avec les règles ci-dessus.${S.msLast?' Dernier : '+(S.msLast.n?S.msLast.n+' vendus, +'+S.msLast.g+' ◆':'rien à vendre')+' il y a '+Math.max(1,Math.round((t-S.msLast.t)/60000))+' min.':''}</p>`:''}
    <button class="msgo" id="msGo" ${SL.length?'':'disabled'}>${SL.length?(msArm?'TOUCHE ENCORE POUR CONFIRMER':'VENDRE '+SL.length+' NEXOÏDE'+(SL.length>1?'S':'')+' · +'+sg+' ◆'):'AUCUN NEXOÏDE À VENDRE'}</button>`:''}</div>`;
   B.innerHTML=msH+`<div class="sorts">Trier : <button data-s="new" class="${invSort==='new'?'on':''}">Récents</button><button data-s="q" class="${invSort==='q'?'on':''}">Rareté</button><button data-s="sp" class="${invSort==='sp'?'on':''}">Espèce</button></div>`+
    `<p class="note">Expéditions en cours : ${S.exp.length}/3</p><div class="mgrid">`+L.map(m=>{const e=busy(m.u);return`<button class="mcard" data-u="${m.u}"><span class="pc" style="color:${qCol(m.q)}">${m.q} %</span><span class="lvt">nv ${m.lv||1}</span><canvas></canvas>${VR(SP[m.sp],m.sh,m.evo).name}${m.sh?' ✦':''}${e?'<span class="st">En expédition · '+ago(e.end-t)+'</span>':''}</button>`}).join('')+'</div>';
   B.querySelectorAll('.sorts button').forEach(b=>b.onclick=()=>{invSort=b.dataset.s;renderInv()});
   $('#msTog').onclick=()=>{MS.open=!MS.open;msArm=0;renderInv()};
-  if(MS.open){$('#msQ').oninput=e=>{MS.q=+e.target.value;$('#msQv').textContent=MS.q+' %'};$('#msQ').onchange=()=>{msArm=0;renderInv()};
-   B.querySelectorAll('.msrow button[data-sh]').forEach(b=>b.onclick=()=>{MS.sh=b.dataset.sh;msArm=0;renderInv()});
-   B.querySelectorAll('.msrow button[data-o]').forEach(b=>b.onclick=()=>{MS[b.dataset.o]=!MS[b.dataset.o];msArm=0;renderInv()});
-   $('#msGo').onclick=()=>{if(!msArm){msArm=1;renderInv();return}doSell()}}
+  if(MS.open){$('#msQ').oninput=e=>{MS.q=+e.target.value;$('#msQv').textContent=MS.q+' %'};$('#msQ').onchange=()=>{msArm=0;save();renderInv()};
+   B.querySelectorAll('.msrow button[data-sh]').forEach(b=>b.onclick=()=>{MS.sh=b.dataset.sh;msArm=0;save();renderInv()});
+   B.querySelectorAll('.msrow button[data-o]').forEach(b=>b.onclick=()=>{MS[b.dataset.o]=!MS[b.dataset.o];msArm=0;save();renderInv()});
+   $('#msGo').onclick=()=>{if(!msArm){msArm=1;renderInv();return}doSell()};
+   $('#msAuto').onclick=()=>{MS.auto=!MS.auto;S.msNext=MS.auto?Date.now()+msGap():0;save();toast(MS.auto?'Transfert auto activé : toutes les 10 à 15 min':'Transfert auto désactivé');renderInv()}}
   if(MS.open){const del=new Set(SL.map(m=>m.u));B.querySelectorAll('.mcard').forEach(c=>{if(del.has(+c.dataset.u))c.classList.add('sell')})}
   B.querySelectorAll('.mcard').forEach(b=>{const m=S.mons.find(m=>m.u===+b.dataset.u);miniC(b.querySelector('canvas'),VR(SP[m.sp],m.sh,m.evo));b.onclick=()=>openMon(m.u)});
  }else if(invTab==='egg'){
