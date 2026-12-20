@@ -819,7 +819,7 @@ function drawMap(t){
  {const wbA=wbArena();if(wbA&&dist(P.x,P.y,wbA.x,wbA.y)<2500)ars.push(wbA)}const bpos=basePos();LAST.base=null;
  if(bpos){const p=SC(bpos.x,bpos.y);LAST.base=p;items.push([p,()=>{drawBase(s2,t,.6);s2.font='800 10px Orbitron,sans-serif';const tw=s2.measureText('MA BASE').width+12;s2.fillStyle='rgba(18,10,36,.85)';rr(s2,-tw/2,-62,tw,18,9);s2.fill();s2.fillStyle='#36e6ff';s2.textAlign='center';s2.fillText('MA BASE',0,-49)}]);
   (S.base.res||[]).forEach((u,i)=>{const m=S.mons.find(x=>x.u===u);if(!m)return;const a=t*.4+i*2.1,rp=SC(bpos.x+Math.cos(a)*70,bpos.y+Math.sin(a)*40);items.push([rp,()=>{s2.fillStyle='rgba(0,0,0,.4)';s2.beginPath();s2.ellipse(0,14,10,3,0,0,7);s2.fill();drawCreature(s2,SP[m.sp],0,-2,11,t+i,false)}])})}
- LAST.rels=rels.map(r=>({r,p:SC(r.x,r.y)}));LAST.ars=ars.filter(A=>S.beta||A.world||dist(P.x,P.y,A.x,A.y)<VIS_A||inZone(A.x,A.y)||(S.own&&S.own[A.key])).map(A=>({A,p:SC(A.x,A.y)}));LAST.wild=wild.filter(w=>S.beta||dist(P.x,P.y,w.x,w.y)<VIS_W||inZone(w.x,w.y)).map(w=>({w,p:SC(w.x,w.y)}));
+ LAST.rels=rels.map(r=>({r,p:SC(r.x,r.y)}));LAST.ars=ars.filter(A=>S.beta||A.world||dist(P.x,P.y,A.x,A.y)<VIS_A||inZone(A.x,A.y)||(S.own&&S.own[A.key])).map(A=>({A,p:SC(A.x,A.y)}));{const nr=wild.filter(w=>!w.z&&(S.beta||dist(P.x,P.y,w.x,w.y)<VIS_W)).sort((a,b)=>dist(P.x,P.y,a.x,a.y)-dist(P.x,P.y,b.x,b.y)).slice(0,S.beta?40:12),fz=wild.filter(w=>w.z&&inZone(w.x,w.y)&&!nr.includes(w));LAST.wild=nr.concat(fz).map(w=>({w,p:SC(w.x,w.y)}))}
  LAST.rels.forEach(({r,p})=>items.push([p,()=>drawRel(s2,0,0,t+r.s*.13,(S.rel[r.key]||0)>tn)]));
  LAST.ars.forEach(({A,p})=>items.push([p,()=>{if(A.world)s2.scale(1.4,1.4);drawArena(s2,0,0,t,A);if(S.own&&S.own[A.key]){s2.font='800 10px Orbitron,sans-serif';const tw=s2.measureText('À TOI').width+14;s2.fillStyle='rgba(18,10,36,.9)';rr(s2,-tw/2,-104,tw,18,9);s2.fill();s2.strokeStyle='#36e6ff';s2.lineWidth=1.5;rr(s2,-tw/2,-104,tw,18,9);s2.stroke();s2.fillStyle='#36e6ff';s2.textAlign='center';s2.fillText('À TOI',0,-91)}if(A.world){s2.font='800 10px Orbitron,sans-serif';const tw=s2.measureText('BOSS MONDIAL').width+12;s2.fillStyle='rgba(18,10,36,.9)';rr(s2,-tw/2,-104,tw,18,9);s2.fill();s2.fillStyle='#ffd23a';s2.textAlign='center';s2.fillText('BOSS MONDIAL',0,-91)}}]));
  for(const e of S.exp){const m=S.mons.find(m=>m.u===e.u);if(!m)continue;const ep=expPos(e,tn);
@@ -2677,8 +2677,8 @@ function step(){
     else if(g&&!g.rel&&!g.arena&&wild.includes(g)&&dist(P.x,P.y,g.x,g.y)<RG()*.8){openCap(g)}}
    {const mv=dist(P.x,P.y,P.lx??P.x,P.ly??P.y)/Math.max(dt,.001);if(!gps&&mv/M<200)walkStep(mv*dt/M*.1);P.lx=P.x;P.ly=P.y;P.wk=mv>6?t:P.wk||0;P.walk=t-P.wk<.25;if(mv>6){const sx=Math.cos(P.ang+ROT);if(Math.abs(sx)>.15)P.face=sx>0?1:-1}}
    droneStep(t,dt);autoExpStep(t);envStep(t);
-   if(t>spawnT){spawnT=t+.6;wild=wild.filter(w=>w.exp>t&&(dist(P.x,P.y,w.x,w.y)<1000||inZone(w.x,w.y)));if(wild.filter(w=>!w.z).length<20+(nearBase()?5*bm('ant'):0))spawn();
-   for(const o of Object.values(S.own||{})){if(wild.filter(w=>w.z&&Math.hypot(w.x-o.x,w.y-o.y)<ZONE_R).length<5){const a=Math.random()*6.283,d=60+Math.random()*(ZONE_R-80),x=o.x+Math.cos(a)*d,y=o.y+Math.sin(a)*d;wild.push({x,y,sp:pickSpecies(x,y),sh:Math.random()<shinyRate(),exp:t+240+Math.random()*240,z:1});break}}}
+   if(t>spawnT){spawnT=t+.6;wild=wild.filter(w=>w.exp>t&&(dist(P.x,P.y,w.x,w.y)<1000||inZone(w.x,w.y)));if(wild.filter(w=>!w.z).length<14+(nearBase()?3*bm('ant'):0))spawn();
+   for(const o of Object.values(S.own||{})){if(wild.filter(w=>Math.hypot(w.x-o.x,w.y-o.y)<ZONE_R).length<3){const a=Math.random()*6.283,d=60+Math.random()*(ZONE_R-80),x=o.x+Math.cos(a)*d,y=o.y+Math.sin(a)*d;wild.push({x,y,sp:pickSpecies(x,y),sh:Math.random()<shinyRate(),exp:t+240+Math.random()*240,z:1});break}}}
    if(t>nearT){nearT=t+.7;near()}
    if(t>saveT){saveT=t+5;if(!gps){S.x=P.x;S.y=P.y}save()}
   }
