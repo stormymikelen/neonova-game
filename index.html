@@ -207,7 +207,7 @@ button:focus-visible{outline:2px solid var(--ac);outline-offset:3px}
 </style>
 <section id="inv" class="ov" hidden aria-label="Inventaire" style="overflow:auto">
   <div class="chead"><h2>Inventaire</h2><button id="closeInv">Fermer</button></div>
-  <div class="tabs"><button id="tMon" class="on">Nexoïdes</button><button id="tEgg">Œufs</button><button id="tIt">Objets</button></div>
+  <div class="tabs"><button id="tMon" class="on">Nexoïdes</button><button id="tEgg">Œufs</button><button id="tIt">Objets</button><button id="tCr">Atelier</button></div>
   <div id="invBody"></div>
 </section>
 
@@ -262,6 +262,8 @@ button:focus-visible{outline:2px solid var(--ac);outline-offset:3px}
 .bmod.sh select{display:block;margin-top:6px;min-height:36px;border-radius:10px;background:#120a24;color:var(--ink);border:1px solid #ffffff30;padding:0 8px;font-size:14px}
 #mFus button.on{border:2px solid #b78bff}
 #bRes{margin:-2px 0 4px}
+.crty{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px;margin-bottom:12px}.crty button{min-height:44px;border-radius:12px;background:#1d1238;border:2px solid #ffffff1a;color:var(--ink);font-weight:700;font-size:13px}.crty button small{display:block;font-weight:500;color:var(--dim);font-size:11px}.crty button.on{border-color:var(--c);box-shadow:0 0 10px var(--c)}
+.crr .ing{display:block;margin-top:4px}.crr .ing .ok{color:#c6ff3a}.crr .ing .no{color:#ff6b8a}.crb{display:flex;flex-direction:column;gap:6px}.crb button{min-height:36px;padding:0 10px;border-radius:10px;background:linear-gradient(90deg,#ff4fa3,#b78bff);color:#fff;font-weight:700;font-size:12px}.crb button:disabled{opacity:.35}
 .bvst{position:relative;width:100%;height:52vh;flex-shrink:0}#bvCv{width:100%;height:100%;display:block;touch-action:none}.bvz{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:8px}.bvz button{width:42px;height:42px;border-radius:50%;background:rgba(14,8,30,.85);border:2px solid #36e6ff;color:#36e6ff;font-size:22px;font-weight:800}
 .shg{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}.shc{background:#1d1238;border-radius:14px;padding:6px;text-align:center;font-size:12px;border:1px solid #ffffff12}.shc canvas{width:100%;height:74px;display:block}.shc b{display:block;color:var(--dim)}.shc small{color:var(--dim)}.shc.got{border-color:#ffd23a88;background:linear-gradient(160deg,#3a2a08,#1d1238)}.shc.got b{color:#ffd23a}
 #avaOut button.lock{opacity:.75}#avaOut button small{display:block;font-size:10px;color:var(--dim);line-height:1.2}
@@ -613,7 +615,7 @@ function drawCreature(c,s,x,y,r,t,sil,sc){
 }
 function drawCapsule(c,x,y,r,rot,glow){
  c.save();c.translate(x,y);c.rotate(rot||0);
- const col=CAPC[capT]||'#ff4fa3';c.shadowColor=col;c.shadowBlur=glow||10;
+ const col=capCol(capT);c.shadowColor=col;c.shadowBlur=glow||10;
  c.fillStyle=col;c.beginPath();c.arc(0,0,r,Math.PI,0);c.fill();
  c.fillStyle='#2a1a50';c.beginPath();c.arc(0,0,r,0,Math.PI);c.fill();c.shadowBlur=0;
  c.fillStyle='#120a24';c.fillRect(-r,-r*.1,r*2,r*.2);
@@ -1175,11 +1177,11 @@ function throwCap(){
  if(!cap)return;
  if(cap.ph==='won'||cap.ph==='fled'){closeCap();return}
  if(cap.ph!=='aim')return;
- if(capCnt(capT)<=0){toast('Plus de '+CAPN[capT].toLowerCase()+'s · touche le compteur pour changer, ou va à un relais');return}
+ if(capCnt(capT)<=0){toast('Plus de '+capNm(capT).toLowerCase()+'s · touche le compteur pour changer, ou va à un relais');return}
  if(capT==='n')S.caps--;else S.items[capT]--;hud();
  const q=1-ringK(now());cap.q=q;
  const lab=q>.85?'Parfait !':q>.6?'Super !':q>.3?'Bien':'';
- const p=Math.min(.98,RAR[cap.s.rar].rate*(1+q*1.7)*(cap.w.raid?1.4:1)*CAPM[capT]*(1+.05*mStar(cap.s.id))*(duoNear()?1.2:1));
+ const p=capT==='mas'?1:Math.min(.98,RAR[cap.s.rar].rate*(1+q*1.7)*(cap.w.raid?1.4:1)*capMul(capT,cap.s)*(1+.05*mStar(cap.s.id))*(duoNear()?1.2:1));
  cap.ok=Math.random()<p;cap.shakes=cap.ok?3:Math.floor(Math.random()*3);
  cap.ph='throw';cap.t0=now();sfx('throw');$('#capMsg').textContent=lab;$('#throw').disabled=true;$('#flee').hidden=true;
 }
@@ -1958,8 +1960,8 @@ musUI();
 const CAPC={n:'#ff4fa3',sup:'#36e6ff',hyp:'#ffd23a'},CAPN={n:'Capsule',sup:'Super capsule',hyp:'Hyper capsule'},CAPM={n:1,sup:1.6,hyp:2.4};
 let capT='n',expT=0,invTab='mon',invSort='new',RS=null,curMon=null,relArm=0;
 const capCnt=k=>k==='n'?S.caps:(S.items[k]||0);
-function capSelUI(){$('#caps2').textContent=capCnt(capT)+' '+(capT==='n'?'':CAPN[capT].split(' ')[0]);$('#capPill').style.background='linear-gradient('+CAPC[capT]+' 50%,#2a1a50 50%)'}
-$('#capSel').onclick=()=>{const L=['n','sup','hyp'];let i=L.indexOf(capT);for(let k=1;k<=3;k++){const c2=L[(i+k)%3];if(c2==='n'||capCnt(c2)>0){capT=c2;break}}capSelUI();toast(CAPN[capT]+' · '+capCnt(capT)+' en stock')};
+function capSelUI(){$('#caps2').textContent=capCnt(capT)+' '+capShort(capT);$('#capPill').style.background='linear-gradient('+capCol(capT)+' 50%,#2a1a50 50%)'}
+$('#capSel').onclick=()=>{const L=capKinds();let i=L.indexOf(capT);for(let k=1;k<=L.length;k++){const c2=L[(i+k)%L.length];if(c2==='n'||capCnt(c2)>0){capT=c2;break}}capSelUI();toast(capNm(capT)+' · '+capCnt(capT)+' en stock')};
 const ITEMS=[
  {k:'sup',n:'Super capsule',d:'Capture 1,6 fois plus efficace. Choisis-la en touchant le compteur de capsules.',col:'#36e6ff'},
  {k:'hyp',n:'Hyper capsule',d:'Capture 2,4 fois plus efficace.',col:'#ffd23a'},
@@ -1975,7 +1977,7 @@ const busy=u=>S.exp.find(e=>e.u===u);
 const power=m=>Math.round(((SP[m.sp].rar+1)*8+m.q/8+(m.lv||1)*1.5+S.lvl*.5)*(m.evo?1.35:1)*(m.eq==='eqA'?1.2:1)*(m.hy?1.1:1)*(1+.03*mStar(m.sp)));
 const relName=(i,j)=>'Relais '+String.fromCharCode(65+((i%26)+26)%26)+'-'+(((j%90)+90)%90+10);
 const ago=ms=>{const m=Math.ceil(ms/60000);return m<=1?'moins d\'1 min':m+' min'};
-function itemIcon(c,k,x,y,r){if(k==='caps'||k==='sup'||k==='hyp'){const o=capT;capT=k==='caps'?'n':k;drawCapsule(c,x,y,r,0,8);capT=o;return}
+function itemIcon(c,k,x,y,r){if(k==='caps'||k==='sup'||k==='hyp'||k==='mas'||k.startsWith('el:')){const o=capT;capT=k==='caps'?'n':k;drawCapsule(c,x,y,r,0,8);capT=o;return}
  const it=ITEMS.find(i=>i.k===k);c.save();c.translate(x,y);c.fillStyle='#120a24';c.strokeStyle=it.col;c.lineWidth=3;c.shadowColor=it.col;c.shadowBlur=10;c.beginPath();
  if(k==='lure'){for(let q=0;q<6;q++){const a=q*Math.PI/3;c.lineTo(Math.cos(a)*r,Math.sin(a)*r)}}else if(k==='chip'){c.rect(-r*.8,-r*.8,r*1.6,r*1.6)}else{for(let q=0;q<10;q++){const a=q*Math.PI/5-Math.PI/2,rr2=q%2?r*.45:r;c.lineTo(Math.cos(a)*rr2,Math.sin(a)*rr2)}}
  c.closePath();c.fill();c.stroke();c.shadowBlur=0;c.fillStyle=it.col;c.beginPath();c.arc(0,0,r*.3,0,7);c.fill();c.restore()}
@@ -2033,10 +2035,50 @@ function sellList(){const res=new Set((S.base&&S.base.res)||[]),best={};
 function doSell(auto){const L=sellList();if(!L.length)return null;let g=0,fr=0;const ids=new Set(L.map(m=>m.u));
  for(const m of L){g+=sellVal(m);S.frag[m.sp]=(S.frag[m.sp]||0)+5;fr+=5;if(m.eq)S.items[m.eq]=(S.items[m.eq]||0)+1}
  S.mons=S.mons.filter(m=>!ids.has(m.u));S.neo=(S.neo||0)+g;S.caps+=L.length;msArm=0;qProg('sell',L.length);logA(auto?'🔄':'💰',(auto?'Transfert auto : ':'Vente : ')+L.length+' Nexoïde'+(L.length>1?'s':'')+', +'+g+' ◆');sfx('coin');save();hud();toast((auto?'Transfert auto : ':'')+L.length+' Nexoïde'+(L.length>1?'s vendus':' vendu')+' : +'+g+' ◆, +'+L.length+' capsules, +'+fr+' fragments');if(!auto)renderInv();return{n:L.length,g}}
+/* ---------- Atelier : craft ---------- */
+const capCol=k=>k&&k.startsWith('el:')?TCOL(k.slice(3)):k==='mas'?'#ffffff':CAPC[k]||'#ff4fa3';
+const capNm=k=>k&&k.startsWith('el:')?'Capsule '+k.slice(3):k==='mas'?'Capsule maîtresse':CAPN[k]||'Capsule';
+const capShort=k=>k==='n'?'':k.startsWith('el:')?k.slice(3):k==='mas'?'Maîtresse':CAPN[k].split(' ')[0];
+const capMul=(k,s)=>k&&k.startsWith('el:')?((s.type===k.slice(3)||s.t2===k.slice(3))?3.2:1):k==='mas'?99:CAPM[k]||1;
+const capKinds=()=>['n','sup','hyp',...TYPES12.filter(t=>(S.items['el:'+t]||0)>0).map(t=>'el:'+t),'mas'];
+const fragRes=sp=>S.mons.some(m=>m.sp===sp&&!m.evo)?25:0;
+const fragFree=sp=>Math.max(0,(S.frag[sp]||0)-fragRes(sp));
+const fragPool=ty=>SP.filter(s=>!ty||s.type===ty).reduce((a,s)=>a+fragFree(s.id),0);
+function fragTake(n,ty){const L=SP.filter(s=>!ty||s.type===ty).map(s=>s.id).sort((a,b)=>fragFree(b)-fragFree(a));for(const sp of L){if(n<=0)break;const k=Math.min(n,fragFree(sp));S.frag[sp]-=k;n-=k}}
+const CRAFT=[
+ {k:'sup',n:'Super capsule',d:'Capture 1,6 fois plus efficace.',need:{caps:3,frag:10,neo:20}},
+ {k:'hyp',n:'Hyper capsule',d:'Capture 2,4 fois plus efficace.',need:{sup:2,frag:20,neo:50}},
+ {k:'el',n:'Capsules élémentaires ×3',d:'Capture ×3,2 sur les Nexoïdes du type choisi, normale sur les autres.',need:{caps:3,tfrag:20,neo:40},q:3},
+ {k:'mas',n:'Capsule maîtresse',d:'Capture réussie à coup sûr, même sur un boss de raid.',need:{hyp:3,frag:150,neo:600}},
+ {k:'chip',n:'Puce d\'XP',d:'Donne 250 XP.',need:{frag:15,neo:20}},
+ {k:'lure',n:'Leurre néon',d:'Attire 6 Nexoïdes tout près de toi.',need:{frag:20,neo:30}},
+ {k:'boost',n:'Booster de raid',d:'+30 % de dégâts pendant ton prochain raid.',need:{frag:30,sup:1,neo:60}},
+ {k:'eqA',n:'Puce d\'attaque',d:'À équiper : +20 % de puissance.',need:{frag:40,chip:1,neo:80}},
+ {k:'eqD',n:'Puce de défense',d:'À équiper : -30 % de dégâts reçus.',need:{frag:40,chip:1,neo:80}},
+ {k:'eqV',n:'Puce de vitesse',d:'À équiper : jauges plus rapides.',need:{frag:40,chip:1,neo:80}}];
+let crTy='Plasma';
+const crHave=(k)=>k==='caps'?S.caps:k==='neo'?(S.neo||0):k==='frag'?fragPool():k==='tfrag'?fragPool(crTy):(S.items[k]||0);
+const crName={caps:'capsules',neo:'◆',frag:'fragments',tfrag:'fragments '+'',sup:'super capsule',hyp:'hyper capsules',chip:'puce d\'XP'};
+const crMax=r=>Math.min(...Object.entries(r.need).map(([k,n])=>Math.floor(crHave(k)/n)));
+function doCraft(r,times){times=Math.min(times,crMax(r));if(times<1)return;for(const [k,n] of Object.entries(r.need)){const v=n*times;if(k==='caps')S.caps-=v;else if(k==='neo')S.neo-=v;else if(k==='frag')fragTake(v);else if(k==='tfrag')fragTake(v,crTy);else S.items[k]-=v}
+ const key=r.k==='el'?'el:'+crTy:r.k,q=(r.q||1)*times;S.items[key]=(S.items[key]||0)+q;S.st.craft=(S.st.craft||0)+times;sfx('coin');
+ const nm=r.k==='el'?'Capsule '+crTy:r.n.replace(' ×3','');toast('Atelier : +'+q+' '+nm+(q>1&&r.k!=='el'?'s':''));logA('🛠','Atelier : '+q+' × '+nm);hud();save();renderInv()}
+function renderCraft(B){const res=SP.reduce((a,s)=>a+Math.min(S.frag[s.id]||0,fragRes(s.id)),0);
+ B.innerHTML=`<div class="stats"><div><b>${fragPool()}</b>fragments utilisables</div><div><b>${S.neo||0}</b>néonium ◆</div></div>
+ <p class="note">Les fragments viennent des captures, éclosions et ventes. ${res?res+' fragments sont gardés pour faire évoluer tes Nexoïdes et ne sont pas utilisés ici.':''}</p>
+ <h3 class="bh">Type des capsules élémentaires</h3><div class="crty">${TYPES12.map(t=>`<button data-ty="${t}" class="${t===crTy?'on':''}" style="--c:${TCOL(t)}">${t}<small>${fragPool(t)}</small></button>`).join('')}</div>
+ <h3 class="bh">Recettes</h3>`+CRAFT.map((r,i)=>{const mx=crMax(r),key=r.k==='el'?'el:'+crTy:r.k;
+  return`<div class="irow crr"><canvas data-k="${key}"></canvas><div><b>${r.k==='el'?'Capsules '+crTy+' ×3':r.n}</b><small>${r.d}</small><small class="ing">${Object.entries(r.need).map(([k,n])=>`<span class="${crHave(k)>=n?'ok':'no'}">${n} ${k==='tfrag'?'fragments '+crTy:crName[k]}</span>`).join(' + ')}</small></div><span class="n">${k2n(key)}</span>
+  <div class="crb"><button data-c="${i}" data-x="1" ${mx>=1?'':'disabled'}>Fabriquer</button>${mx>=5?`<button data-c="${i}" data-x="5">×5</button>`:''}</div></div>`}).join('');
+ B.querySelectorAll('.crty button').forEach(b=>b.onclick=()=>{crTy=b.dataset.ty;renderInv()});
+ B.querySelectorAll('button[data-c]').forEach(b=>b.onclick=()=>doCraft(CRAFT[+b.dataset.c],+b.dataset.x));
+ B.querySelectorAll('canvas[data-k]').forEach(cv=>{const {c,w,h:H}=fit(cv);itemIcon(c,cv.dataset.k,w/2,H/2,Math.min(w,H)*.36)})}
+const k2n=k=>k==='caps'?S.caps:(S.items[k]||0);
+
 /* inventaire */
 function openInv(){$('#inv').hidden=false;renderInv()}
 function renderInv(){
- $('#tMon').classList.toggle('on',invTab==='mon');$('#tIt').classList.toggle('on',invTab==='it');$('#tEgg').classList.toggle('on',invTab==='egg');$('#tEgg').textContent='Œufs ('+S.eggs.length+')';
+ $('#tMon').classList.toggle('on',invTab==='mon');$('#tIt').classList.toggle('on',invTab==='it');$('#tEgg').classList.toggle('on',invTab==='egg');$('#tCr').classList.toggle('on',invTab==='cr');$('#tEgg').textContent='Œufs ('+S.eggs.length+')';
  $('#tMon').textContent='Nexoïdes ('+S.mons.length+')';
  const B=$('#invBody'),t=Date.now();
  if(invTab==='mon'){
@@ -2062,12 +2104,13 @@ function renderInv(){
    $('#msAuto').onclick=()=>{MS.auto=!MS.auto;S.msNext=MS.auto?Date.now()+msGap():0;save();toast(MS.auto?'Transfert auto activé : toutes les 10 à 15 min':'Transfert auto désactivé');renderInv()}}
   if(MS.open){const del=new Set(SL.map(m=>m.u));B.querySelectorAll('.mcard').forEach(c=>{if(del.has(+c.dataset.u))c.classList.add('sell')})}
   B.querySelectorAll('.mcard').forEach(b=>{const m=S.mons.find(m=>m.u===+b.dataset.u);miniC(b.querySelector('canvas'),MV(m));b.onclick=()=>openMon(m.u)});
+ }else if(invTab==='cr'){renderCraft(B);
  }else if(invTab==='egg'){
   B.innerHTML=`<p class="note">Distance parcourue : <b>${S.km.toFixed(2).replace('.',',')} km</b>${gps?'':' (en mode simulé, la distance compte à 10 %)'}. Les ${incN()} premiers œufs sont en incubation et avancent quand tu marches (à moins de 25 km/h, jeu ouvert et écran allumé). Tu trouves des œufs aux relais, en expédition et dans l'arène.</p>`+
    (S.eggs.length?S.eggs.map((e,i)=>`<div class="irow"><canvas data-e="${i}"></canvas><div><b>${e.ty?'Œuf de saison '+e.ty+' · 7 km':'Œuf '+e.km+' km'}</b><small>${i<incN()?'En incubation · '+e.p.toFixed(2).replace('.',',')+' / '+e.km+' km':'En attente d\'un incubateur'}</small><span class="lvb"><em style="width:${Math.min(100,e.p/e.km*100)}%"></em></span></div></div>`).join(''):'<p class="note">Aucun œuf pour l\'instant.</p>');
   B.querySelectorAll('canvas[data-e]').forEach(cv=>{const e=S.eggs[+cv.dataset.e],{c,w,h:H}=fit(cv);drawEgg(c,w/2,H/2,w*.38,EGG[e.km].col,1,e.p/e.km>.8)});
  }else{
-  const rows=[{k:'caps',n:'Capsule',d:'Capsule de capture standard.',cnt:S.caps}].concat(ITEMS.map(i=>Object.assign({cnt:S.items[i.k]||0},i)));
+  const rows=[{k:'caps',n:'Capsule',d:'Capsule de capture standard.',cnt:S.caps}].concat(ITEMS.map(i=>Object.assign({cnt:S.items[i.k]||0},i)),(S.items.mas||0)?[{k:'mas',n:'Capsule maîtresse',d:'Capture réussie à coup sûr.',cnt:S.items.mas}]:[],TYPES12.filter(t=>(S.items['el:'+t]||0)>0).map(t=>({k:'el:'+t,n:'Capsule '+t,d:'Capture ×3,2 sur les Nexoïdes '+t+'.',cnt:S.items['el:'+t]})));
   B.innerHTML=(S.boostOn?'<p class="note" style="color:#b78bff">Booster de raid actif pour ton prochain raid.</p>':'')+rows.map(r=>`<div class="irow"><canvas data-k="${r.k}"></canvas><div><b>${r.n}</b><small>${r.d}</small></div><span class="n">${r.cnt}</span>${r.use?`<button data-k="${r.k}" ${r.cnt>0&&!(r.k==='boost'&&S.boostOn)?'':'disabled'}>Utiliser</button>`:''}</div>`).join('')+
    '<p class="note">Trouve des objets en envoyant tes Nexoïdes en expédition depuis les relais roses.</p>'+
    `<div class="save"><h3 class="bh">Réglages, sauvegarde et rappels</h3><div class="r"><button id="svWid">📲 Envoyer au widget Android</button></div><div class="r"><button id="svEco">${S.eco?'Mode batterie : activé':'Mode batterie : désactivé'}</button></div><p class="note">Mode batterie : carte moins animée, pas d'effets météo à l'écran, raids en 2D.</p><p class="note">Ta progression reste sur ce téléphone. Pour la transférer, copie ton code de sauvegarde et colle-le sur l'autre appareil.</p>
@@ -2092,7 +2135,7 @@ $('#invBtn').onclick=openInv;
 $('#closeInv').onclick=()=>{$('#inv').hidden=true;near()};
 $('#tMon').onclick=()=>{invTab='mon';renderInv()};
 $('#tIt').onclick=()=>{invTab='it';renderInv()};
-$('#tEgg').onclick=()=>{invTab='egg';renderInv()};
+$('#tEgg').onclick=()=>{invTab='egg';renderInv()};$('#tCr').onclick=()=>{invTab='cr';renderInv()};
 
 /* fiche */
 function openMon(u){const m=S.mons.find(m=>m.u===u);if(!m){$('#mon').hidden=true;return}curMon=m;relArm=0;const s=MV(m),e=busy(m.u),t=Date.now();
