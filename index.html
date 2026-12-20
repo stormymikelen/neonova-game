@@ -407,7 +407,8 @@ button:focus-visible{outline:2px solid var(--ac);outline-offset:3px}
 {
 const $=s=>document.querySelector(s);
 const now=()=>performance.now()/1000;
-const CELL=210,ST=46,RANGE=130,SPD=170,M=2,VIS_W=200*2,VIS_A=350*2; /* visibles à 200 m (Nexoïdes) et 350 m (arènes) */
+const CELL=210,ST=46,RANGE=130,SPD=170,M=2,VIS_W=200*2,VIS_A=350*2,ZONE_R=250*2;
+const inZone=(x,y)=>!!S.own&&Object.values(S.own).some(o=>Math.hypot(x-o.x,y-o.y)<ZONE_R); /* visibles à 200 m (Nexoïdes) et 350 m (arènes) */
 let gps=false,G=null,acc=0;
 
 /* ---------- Données ---------- */
@@ -805,11 +806,12 @@ function drawMap(t){
  const vis=p=>p[2]>0&&p[0]>-90&&p[0]<W+90&&p[1]>-140&&p[1]<H+90;
  const items=[];
  for(const n of nestsNear(P.x,P.y,900*M)){const p=SC(n.x,n.y);if(p[2]>0){const rx=n.r*ZOOM*p[2]/ZK;if(rx<2500){s2.fillStyle=TCOL(n.ty);s2.globalAlpha=.1;s2.beginPath();s2.ellipse(p[0],p[1],rx,rx*V.cs,0,0,7);s2.fill();s2.globalAlpha=.55;s2.setLineDash([8,8]);s2.strokeStyle=TCOL(n.ty);s2.lineWidth=2;s2.stroke();s2.setLineDash([]);s2.globalAlpha=1}}items.push([p,()=>drawNest(s2,t,n)])}
+ for(const o of Object.values(S.own||{})){const p=SC(o.x,o.y);if(p[2]>0&&dist(P.x,P.y,o.x,o.y)<4000){const rx=ZONE_R*ZOOM*p[2]/ZK;if(rx<4000){s2.fillStyle='#36e6ff';s2.globalAlpha=.07;s2.beginPath();s2.ellipse(p[0],p[1],rx,rx*V.cs,0,0,7);s2.fill();s2.globalAlpha=.6;s2.setLineDash([10,8]);s2.strokeStyle='#36e6ff';s2.lineWidth=2.5;s2.stroke();s2.setLineDash([]);s2.globalAlpha=1}}}
  DUO.pings=DUO.pings.filter(pg=>now()-pg.t<90);for(const pg of DUO.pings)items.push([SC(pg.x,pg.y),()=>drawPing(s2,t,pg)]);
  {const wbA=wbArena();if(wbA&&dist(P.x,P.y,wbA.x,wbA.y)<2500)ars.push(wbA)}const bpos=basePos();LAST.base=null;
  if(bpos){const p=SC(bpos.x,bpos.y);LAST.base=p;items.push([p,()=>{drawBase(s2,t,.6);s2.font='800 10px Orbitron,sans-serif';const tw=s2.measureText('MA BASE').width+12;s2.fillStyle='rgba(18,10,36,.85)';rr(s2,-tw/2,-62,tw,18,9);s2.fill();s2.fillStyle='#36e6ff';s2.textAlign='center';s2.fillText('MA BASE',0,-49)}]);
   (S.base.res||[]).forEach((u,i)=>{const m=S.mons.find(x=>x.u===u);if(!m)return;const a=t*.4+i*2.1,rp=SC(bpos.x+Math.cos(a)*70,bpos.y+Math.sin(a)*40);items.push([rp,()=>{s2.fillStyle='rgba(0,0,0,.4)';s2.beginPath();s2.ellipse(0,14,10,3,0,0,7);s2.fill();drawCreature(s2,SP[m.sp],0,-2,11,t+i,false)}])})}
- LAST.rels=rels.map(r=>({r,p:SC(r.x,r.y)}));LAST.ars=ars.filter(A=>S.beta||A.world||dist(P.x,P.y,A.x,A.y)<VIS_A).map(A=>({A,p:SC(A.x,A.y)}));LAST.wild=wild.filter(w=>S.beta||dist(P.x,P.y,w.x,w.y)<VIS_W).map(w=>({w,p:SC(w.x,w.y)}));
+ LAST.rels=rels.map(r=>({r,p:SC(r.x,r.y)}));LAST.ars=ars.filter(A=>S.beta||A.world||dist(P.x,P.y,A.x,A.y)<VIS_A||inZone(A.x,A.y)||(S.own&&S.own[A.key])).map(A=>({A,p:SC(A.x,A.y)}));LAST.wild=wild.filter(w=>S.beta||dist(P.x,P.y,w.x,w.y)<VIS_W||inZone(w.x,w.y)).map(w=>({w,p:SC(w.x,w.y)}));
  LAST.rels.forEach(({r,p})=>items.push([p,()=>drawRel(s2,0,0,t+r.s*.13,(S.rel[r.key]||0)>tn)]));
  LAST.ars.forEach(({A,p})=>items.push([p,()=>{if(A.world)s2.scale(1.4,1.4);drawArena(s2,0,0,t,A);if(S.own&&S.own[A.key]){s2.font='800 10px Orbitron,sans-serif';const tw=s2.measureText('À TOI').width+14;s2.fillStyle='rgba(18,10,36,.9)';rr(s2,-tw/2,-104,tw,18,9);s2.fill();s2.strokeStyle='#36e6ff';s2.lineWidth=1.5;rr(s2,-tw/2,-104,tw,18,9);s2.stroke();s2.fillStyle='#36e6ff';s2.textAlign='center';s2.fillText('À TOI',0,-91)}if(A.world){s2.font='800 10px Orbitron,sans-serif';const tw=s2.measureText('BOSS MONDIAL').width+12;s2.fillStyle='rgba(18,10,36,.9)';rr(s2,-tw/2,-104,tw,18,9);s2.fill();s2.fillStyle='#ffd23a';s2.textAlign='center';s2.fillText('BOSS MONDIAL',0,-91)}}]));
  for(const e of S.exp){const m=S.mons.find(m=>m.u===e.u);if(!m)continue;const ep=expPos(e,tn);
@@ -1547,10 +1549,10 @@ function renderArena(){if(!AS)return;const A=AS=AS.world?(wbArena()||AS):raidInf
   $('#arTeam').querySelectorAll('button').forEach((bt,k)=>miniC(bt.querySelector('canvas'),T[k].s.id))}
  go.disabled=A.done||!T.length;go.textContent=A.done?'ARÈNE VAINCUE':'LANCER LE COMBAT';
  {const d=$('#arOwn'),o=S.own&&S.own[A.key];
-  if(o){const m=S.mons.find(x=>x.u===o.u),near2=S.beta||dist(P.x,P.y,A.x,A.y)<RG()*3;d.innerHTML=`<div class="evo" style="border-color:#36e6ff66"><h4 style="color:#36e6ff">🏰 Ton arène</h4><p class="note" style="margin:0 0 8px">${m?MV(m).name:'Ton Nexoïde'} la garde depuis ${hm(Date.now()-o.t0)} et rapporte ${ownRate(o)} ◆ par heure (24 h au maximum). Des rivaux l'attaquent parfois : plus il est puissant, mieux il résiste. ${o.wins} attaque${o.wins>1?'s':''} repoussée${o.wins>1?'s':''}.</p><div class="r"><button id="owC" ${ownPend(o)&&near2?'':'disabled'}>${near2?'RÉCOLTER '+ownPend(o)+' ◆':'APPROCHE-TOI POUR RÉCOLTER'}</button><button id="owR" class="ghost">Rappeler</button></div></div>`;
+  if(o){const m=S.mons.find(x=>x.u===o.u),near2=S.beta||dist(P.x,P.y,A.x,A.y)<RG()*3;d.innerHTML=`<div class="evo" style="border-color:#36e6ff66"><h4 style="color:#36e6ff">🏰 Ton arène</h4><p class="note" style="margin:0 0 8px">${m?MV(m).name:'Ton Nexoïde'} la garde depuis ${hm(Date.now()-o.t0)} et rapporte ${ownRate(o)} ◆ par heure (24 h au maximum). Elle dévoile les Nexoïdes et arènes à 250 m autour d'elle, même de loin. Des rivaux l'attaquent parfois : plus il est puissant, mieux il résiste. ${o.wins} attaque${o.wins>1?'s':''} repoussée${o.wins>1?'s':''}.</p><div class="r"><button id="owC" ${ownPend(o)&&near2?'':'disabled'}>${near2?'RÉCOLTER '+ownPend(o)+' ◆':'APPROCHE-TOI POUR RÉCOLTER'}</button><button id="owR" class="ghost">Rappeler</button></div></div>`;
    $('#owC').onclick=()=>{ownCollect(A.key);hud();save();renderArena()};$('#owR').onclick=()=>{ownRecall(A.key);renderArena()}}
   else if(A.done&&!A.world){const n=Object.keys(S.own||{}).length,L=S.mons.filter(m=>!busy(m.u)).sort((a,b)=>power(b)-power(a)).slice(0,30);
-   d.innerHTML=`<div class="evo" style="border-color:#36e6ff66"><h4 style="color:#36e6ff">🏰 Conquérir cette arène</h4><p class="note" style="margin:0 0 8px">${n>=OWN_MAX?'Tu gardes déjà '+OWN_MAX+' arènes, le maximum. Rappelle un défenseur pour en prendre une autre.':'Laisse un Nexoïde la garder : il rapporte '+(6+4*A.st)+' ◆ par heure, mais ne peut plus combattre ni partir en expédition tant qu\'il garde l\'arène.'}</p>${n<OWN_MAX&&L.length?`<div class="hlist" id="arDef">${L.map(m=>`<button data-u="${m.u}"><canvas></canvas>${MV(m).name}<br><span class="qb">PU ${power(m)}</span></button>`).join('')}</div>`:''}</div>`;
+   d.innerHTML=`<div class="evo" style="border-color:#36e6ff66"><h4 style="color:#36e6ff">🏰 Conquérir cette arène</h4><p class="note" style="margin:0 0 8px">${n>=OWN_MAX?'Tu gardes déjà '+OWN_MAX+' arènes, le maximum. Rappelle un défenseur pour en prendre une autre.':'Laisse un Nexoïde la garder : il rapporte '+(6+4*A.st)+' ◆ par heure et dévoile la zone de 250 m autour d\'elle sur ta carte, mais ne peut plus combattre ni partir en expédition tant qu\'il garde l\'arène.'}</p>${n<OWN_MAX&&L.length?`<div class="hlist" id="arDef">${L.map(m=>`<button data-u="${m.u}"><canvas></canvas>${MV(m).name}<br><span class="qb">PU ${power(m)}</span></button>`).join('')}</div>`:''}</div>`;
    d.querySelectorAll('#arDef button').forEach(b=>{const m=S.mons.find(x=>x.u===+b.dataset.u);miniC(b.querySelector('canvas'),MV(m));b.onclick=()=>conquer(A,m)})}
   else d.innerHTML=''}
  {const d=$('#arDuo');if(!duoOn()||A.done||A.world){d.innerHTML=''}else if(DUO.rinv&&DUO.rinv.key===A.key){d.innerHTML=DUO.ally?`<p class="note" style="color:#ff9de0">👥 ${DUO.pn||'Ton partenaire'} combat avec toi : ${DUO.ally.map(x=>MV(x).name).join(', ')}. Boss renforcé (PV ×1,8).</p>`:`<p class="note">👥 Invitation envoyée à ${DUO.pn||'ton partenaire'}… Lance le combat quand il a rejoint.</p>`}
@@ -2667,7 +2669,8 @@ function step(){
     else if(g&&!g.rel&&!g.arena&&wild.includes(g)&&dist(P.x,P.y,g.x,g.y)<RG()*.8){openCap(g)}}
    {const mv=dist(P.x,P.y,P.lx??P.x,P.ly??P.y)/Math.max(dt,.001);if(!gps&&mv/M<200)walkStep(mv*dt/M*.1);P.lx=P.x;P.ly=P.y;P.wk=mv>6?t:P.wk||0;P.walk=t-P.wk<.25;if(mv>6){const sx=Math.cos(P.ang+ROT);if(Math.abs(sx)>.15)P.face=sx>0?1:-1}}
    droneStep(t,dt);autoExpStep(t);envStep(t);
-   if(t>spawnT){spawnT=t+.6;wild=wild.filter(w=>w.exp>t&&dist(P.x,P.y,w.x,w.y)<1000);if(wild.length<20+(nearBase()?5*bm('ant'):0))spawn()}
+   if(t>spawnT){spawnT=t+.6;wild=wild.filter(w=>w.exp>t&&(dist(P.x,P.y,w.x,w.y)<1000||inZone(w.x,w.y)));if(wild.filter(w=>!w.z).length<20+(nearBase()?5*bm('ant'):0))spawn();
+   for(const o of Object.values(S.own||{})){if(wild.filter(w=>w.z&&Math.hypot(w.x-o.x,w.y-o.y)<ZONE_R).length<5){const a=Math.random()*6.283,d=60+Math.random()*(ZONE_R-80),x=o.x+Math.cos(a)*d,y=o.y+Math.sin(a)*d;wild.push({x,y,sp:pickSpecies(x,y),sh:Math.random()<shinyRate(),exp:t+240+Math.random()*240,z:1});break}}}
    if(t>nearT){nearT=t+.7;near()}
    if(t>saveT){saveT=t+5;if(!gps){S.x=P.x;S.y=P.y}save()}
   }
