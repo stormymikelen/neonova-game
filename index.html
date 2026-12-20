@@ -729,18 +729,22 @@ function drawPlayer(c,t,sx,sy){
  c.restore();
 }
 const mapCv=$('#map');
-const TZ=18,TC=new Map();let tLoad=0;
+let TZ=18;const TC=new Map();let tLoad=0;
 const lon2t=lo=>(lo+180)/360*2**TZ,lat2t=la=>{const r=la*Math.PI/180;return(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*2**TZ};
 const t2lon=x=>x/2**TZ*360-180,t2lat=y=>{const n=Math.PI-2*Math.PI*y/2**TZ;return 180/Math.PI*Math.atan(.5*(Math.exp(n)-Math.exp(-n)))};
 function drawTiles(c,ox,oy,ww){
+ // niveau de détail selon le zoom : une tuile fait au moins ~220 px à l'écran
+ TZ=Math.max(14,Math.min(18,Math.floor(Math.log2(40075016*cosL*M*ZOOM/220))));
  const k=111320*cosL*M,x0=Math.floor(lon2t(ox/k)),x1=Math.floor(lon2t((ox+ww)/k)),y0=Math.floor(lat2t(-oy/(110540*M))),y1=Math.floor(lat2t(-(oy+ww)/(110540*M)));
- if(TC.size>400){for(const [k,im] of TC)if(im.complete)TC.delete(k)}
+ if(TC.size>300){const L=[...TC].filter(([,im])=>im.complete).sort((a,b)=>a[1].u-b[1].u);for(const [k2] of L.slice(0,TC.size-200))TC.delete(k2)}
+ if((x1-x0+1)*(y1-y0+1)>220)return;
  // fond clair : après inversion, une tuile absente reste sombre au lieu d'un aplat lavande
  c.fillStyle='#e4def0';c.fillRect(ox,oy,ww,ww);const tn2=Date.now();
- for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){const key=x+'/'+y;let im=TC.get(key);
+ for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){const key=TZ+'/'+x+'/'+y;let im=TC.get(key);
   // tuile ratée (réseau coupé, appli en veille) ou bloquée : on la retente
   if(im&&((im.bad&&tn2-im.bad>4000)||(!im.complete&&tn2-im.t0>15000))){if(!im.complete&&!im.done){im.done=1;tLoad--}im.onload=im.onerror=null;im.src='';TC.delete(key);im=null}
   if(!im){if(tLoad>=8)continue;im=new Image();im.t0=tn2;tLoad++;im.onload=()=>{if(!im.done){im.done=1;tLoad--}};im.onerror=()=>{if(!im.done){im.done=1;tLoad--}im.bad=Date.now()};im.src='https://tile.openstreetmap.org/'+TZ+'/'+x+'/'+y+'.png';TC.set(key,im)}
+  im.u=tn2;
   if(im.complete&&im.naturalWidth){const a=pj(t2lat(y),t2lon(x)),b=pj(t2lat(y+1),t2lon(x+1));c.drawImage(im,a.x,a.y,b.x-a.x+.6,b.y-a.y+.6)}}
  // inversion (fond clair -> sombre) puis teinte néon
  c.save();c.globalCompositeOperation='difference';c.fillStyle='#fff';c.fillRect(ox,oy,ww,ww);
