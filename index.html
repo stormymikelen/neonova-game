@@ -734,9 +734,13 @@ const lon2t=lo=>(lo+180)/360*2**TZ,lat2t=la=>{const r=la*Math.PI/180;return(1-Ma
 const t2lon=x=>x/2**TZ*360-180,t2lat=y=>{const n=Math.PI-2*Math.PI*y/2**TZ;return 180/Math.PI*Math.atan(.5*(Math.exp(n)-Math.exp(-n)))};
 function drawTiles(c,ox,oy,ww){
  const k=111320*cosL*M,x0=Math.floor(lon2t(ox/k)),x1=Math.floor(lon2t((ox+ww)/k)),y0=Math.floor(lat2t(-oy/(110540*M))),y1=Math.floor(lat2t(-(oy+ww)/(110540*M)));
- if(TC.size>400)TC.clear();
+ if(TC.size>400){for(const [k,im] of TC)if(im.complete)TC.delete(k)}
+ // fond clair : après inversion, une tuile absente reste sombre au lieu d'un aplat lavande
+ c.fillStyle='#e4def0';c.fillRect(ox,oy,ww,ww);const tn2=Date.now();
  for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){const key=x+'/'+y;let im=TC.get(key);
-  if(!im){if(tLoad>=8)continue;im=new Image();tLoad++;im.onload=im.onerror=()=>{tLoad--};im.src='https://tile.openstreetmap.org/'+TZ+'/'+x+'/'+y+'.png';TC.set(key,im)}
+  // tuile ratée (réseau coupé, appli en veille) ou bloquée : on la retente
+  if(im&&((im.bad&&tn2-im.bad>4000)||(!im.complete&&tn2-im.t0>15000))){if(!im.complete&&!im.done){im.done=1;tLoad--}im.onload=im.onerror=null;im.src='';TC.delete(key);im=null}
+  if(!im){if(tLoad>=8)continue;im=new Image();im.t0=tn2;tLoad++;im.onload=()=>{if(!im.done){im.done=1;tLoad--}};im.onerror=()=>{if(!im.done){im.done=1;tLoad--}im.bad=Date.now()};im.src='https://tile.openstreetmap.org/'+TZ+'/'+x+'/'+y+'.png';TC.set(key,im)}
   if(im.complete&&im.naturalWidth){const a=pj(t2lat(y),t2lon(x)),b=pj(t2lat(y+1),t2lon(x+1));c.drawImage(im,a.x,a.y,b.x-a.x+.6,b.y-a.y+.6)}}
  // inversion (fond clair -> sombre) puis teinte néon
  c.save();c.globalCompositeOperation='difference';c.fillStyle='#fff';c.fillRect(ox,oy,ww,ww);
@@ -2397,7 +2401,7 @@ function awaySummary(){const mark=S.seen||0;setTimeout(()=>{const L=(S.log||[]).
   if(S.base){const o=pend();if(o.caps||o.items)txt+=(txt?' · ':'')+'🏠 ta base a '+o.caps+' capsule'+(o.caps>1?'s':'')+' et '+o.items+' objet'+(o.items>1?'s':'')+' à récolter'}
   if(mark&&t0-mark>12e4&&txt)toast('Pendant ton absence : '+txt)},2500)}
 setInterval(()=>{if(!document.hidden){S.seen=Date.now()}},10000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!intro)awaySummary();else if(document.hidden){S.seen=Date.now();save()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){for(const [k,im] of TC)if(!(im.complete&&im.naturalWidth)){if(!im.done){im.done=1;tLoad--}TC.delete(k)}tLoad=Math.max(0,tLoad)}if(!document.hidden&&!intro)awaySummary();else if(document.hidden){S.seen=Date.now();save()}});
 
 /* duo : bonus de groupe, ping, échange, raid à deux */
 const duoOn=()=>!!(DUO.conn&&DUO.conn.open);
